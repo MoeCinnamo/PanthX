@@ -60,8 +60,63 @@ Describe how to move from the current approach to the new one.
 
 | ADR | Date | Title | Status |
 | --- | --- | --- | --- |
+| [003](#adr-003-keep-vendored-source-in-pkg) | 2026-12-19 | Keep vendored source in pkg | Accepted |
 | [002](#adr-002-organize-the-c-server-around-go-style-package-boundaries) | 2026-12-19 | Organize the C server around Go-style package boundaries | Accepted |
 | [001](#adr-001-record-architecture-decisions-as-adrs) | 2026-12-19 | Record architecture decisions as ADRs | Accepted |
+
+## ADR-003: Keep vendored source in pkg
+
+**Status**: Accepted
+
+**Date**: 2026-12-19
+
+**Context**
+
+PanthX may include upstream library source in its repository. For example,
+the Lua interpreter and the PanthX bindings have different maintainers and
+release cycles. Reviewers need to distinguish an upstream update from a
+change to request handling.
+
+**Decision**
+
+Reserve `pkg/<library>/` for third-party source checked into PanthX. This is
+a PanthX convention, not a Go requirement or a location for public PanthX APIs.
+Keep the upstream layout, licenses, and copyright notices intact. AI agents
+must obtain explicit user approval before changing vendored files.
+
+Keep adapters, bindings, and extensions in `internal/`. For example, if Lua
+is vendored, `internal/lua/` may use `pkg/lua/`. Libraries under `pkg/` must
+not depend on `internal/`.
+
+For each import or update, record the upstream source, exact version or
+revision, and rationale in the relevant dependency ADR. Declare the dependency
+explicitly in the build.
+
+**Alternatives**
+
+| Option | Benefits | Drawbacks | Reason for rejection |
+| --- | --- | --- | --- |
+| Mix upstream files with adapters in `internal/` | Related code is nearby | Ownership is unclear | Updating a library could overwrite PanthX changes |
+| Require system packages for every library | Smaller repository | Builds depend on available packages | Does not accommodate libraries shipped as source |
+
+**Consequences**
+
+- Benefits: Reviewers can compare upstream releases independently of PanthX changes.
+- Costs: Vendored sources increase repository size and require explicit updates.
+- Risks: A local copy can fall behind upstream fixes. Use the recorded revision
+  to check for updates and review any local patches when upgrading.
+
+**Migration path**
+
+No migration is needed. Create each library directory only when importing its
+source. The Lua paths illustrate the layout; this decision does not import Lua.
+
+**References**
+
+- PR: None.
+- Issue: None.
+- Affected documents: [AGENTS.md](AGENTS.md).
+- Related decision: [ADR-002](#adr-002-organize-the-c-server-around-go-style-package-boundaries).
 
 ## ADR-002: Organize the C server around Go-style package boundaries
 

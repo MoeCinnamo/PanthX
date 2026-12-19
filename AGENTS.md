@@ -56,9 +56,10 @@ internal/server/        Startup, shutdown, and request coordination
 internal/http/          HTTP protocol handling
 internal/net/           Socket and connection management
 internal/event/         Event dispatch
-internal/lua/           Lua integration
+internal/lua/           PanthX bindings and adapters for Lua
 internal/log/           Operational logging
 internal/platform/      Platform-specific adapters
+pkg/lua/                Upstream Lua source, if vendored
 configs/                Configuration files
 examples/               Runnable usage examples
 tests/                  Integration and end-to-end tests
@@ -80,6 +81,19 @@ beside their module, for example `internal/config/config.c`, `config.h`,
 - Do not expose an external library by default. If a public API is approved,
   keep its implementation outside `internal/` (e.g., `lib/`) and install only
   its public headers under `include/panthx/`.
+
+### Third-party source (ADR-003)
+
+PanthX reserves `pkg/<library>/` for third-party source included in this
+repository. This is a project convention, not a public API directory.
+
+- Preserve the upstream layout, license files, and copyright notices. Agents
+  MUST NOT change vendored files without explicit user approval.
+- Keep PanthX adapters and extensions in `internal/`. For example,
+  `internal/lua/` may depend on `pkg/lua/`, never the reverse. Code under
+  `pkg/` MUST NOT depend on `internal/`.
+- Record the upstream source, exact version or revision, and reason for each
+  import or update in the relevant ADR. Declare the dependency in the build.
 
 ### Enforce boundaries in C
 
@@ -170,6 +184,7 @@ int panthx_internal_config_load(panthx_internal_config *cfg, const char *path);
 
 ## 6. Decisions, verification, and commits
 
+- The ADR template, index, and all decision records MUST be written in English.
 - Record architecture, toolchain, and external dependency decisions in the
   root [DECISIONS.md](DECISIONS.md). Update it immediately after changing
   business logic, before moving to another task. Use its ADR template and
