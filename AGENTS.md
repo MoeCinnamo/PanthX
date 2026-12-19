@@ -1,10 +1,9 @@
 # PanthX Agent Guide
 
-> **Human-maintained file.** AI agents may edit this guide only with explicit
-> authorization in the current conversation. Once a human maintainer declares
-> it frozen, agents MUST NOT edit, reformat, regenerate, rename, replace, move,
-> or delete it, directly or through tools, scripts, or other agents. Report
-> problems in chat after it is frozen.
+> **Frozen human-maintained file.** This guide is finalized. AI agents MUST NOT
+> edit, reformat, regenerate, rename, replace, move, or delete it, directly or
+> through tools, scripts, or other agents. Report proposed changes in chat for
+> a human maintainer to apply.
 
 PanthX is a high-concurrency web server written in C. Follow Go's approach to
 simplicity, package boundaries, composition, and explicit errors. Use C and
@@ -29,8 +28,13 @@ exception. MAY indicates an option.
    summarize the affected files, functions or modules, purpose, and verification
    plan. Wait for explicit user confirmation. Read-only inspection is allowed.
    Stop and seek fresh approval if the scope changes.
-4. Propose or create a dedicated branch before editing. Honor the user's branch
-   name. Preserve existing work, including untracked files. Never discard user
+4. Propose or create a dedicated branch before editing. Branch names MUST
+   identify the change type and affected project area. Use
+   `docs(<area>)/<description>` for documentation, `fix(bug)/<description>` for
+   bug fixes, `feature(<area>)/<description>` for new features, and
+   `fix(<area>)/<description>` for other issue fixes. Do not use tool or agent
+   prefixes such as `codex/` or `claude/`. Honor the user's branch name.
+   Preserve existing work, including untracked files. Never discard user
    changes to roll back agent work. Use isolated commits for recovery.
 
 Apply these four rules even when the skill is unavailable:
