@@ -1,140 +1,163 @@
-# PanthX 架构决策记录
+# PanthX Architecture Decision Records
 
-本文件记录影响系统架构、工具链或外部依赖的重要决策。局部实现细节留在代码、测试或提交说明中。
+Record significant decisions about architecture, the toolchain, and external
+dependencies here. Keep implementation details in code, tests, or commit messages.
 
-## 记录规则
+## Recording rules
 
-- 新决策使用下一个可用编号，从 `ADR-001` 开始。编号永久保留，不因排序或状态变化而重排。
-- 同步更新索引和正文，按日期倒序排列。同日按提交倒序排列，同一提交内按编号倒序排列。
-- 决策被替代时，将旧记录标为“已替代”，在新旧记录之间互相链接，保留原有背景和权衡。
-- 不适用的迁移步骤或关联项写明“无”及必要原因。不要为未发生的迁移或未创建的 PR 填写虚构信息。
+- Write the entire log in English, including the template, index, and all records.
+- Assign the next sequential ID, starting at `ADR-001`. Never reuse or renumber
+  an ID when a record moves or its status changes.
+- Update the index and records together. Sort both by date, newest first, then
+  by commit, newest first. Within a single commit, put the highest ID first.
+- When a decision replaces another, mark the previous record as superseded
+  and link the two records in both directions. Preserve the original context
+  and trade-offs.
+- Use "None" for migration steps or references that do not apply. Explain why
+  when useful. Do not invent migrations or links to nonexistent pull requests.
 
-## ADR 格式
+## ADR template
 
 ```markdown
-## ADR-NNN: 决策标题
+## ADR-NNN: Decision title
 
-**状态**：提议 | 已采纳 | 已废弃 | 已替代
+**Status**: Proposed | Accepted | Deprecated | Superseded
 
-**日期**：YYYY-MM-DD
+**Date**: YYYY-MM-DD
 
-**背景**
+**Context**
 
-说明需要解决的问题、约束与决策动因。
+Describe the problem, constraints, and reasons for making a decision now.
 
-**决策**
+**Decision**
 
-说明选择的方案、适用边界与执行要求。
+State the chosen approach, its scope, and how to apply it.
 
-**替代方案**
+**Alternatives**
 
-| 方案 | 优点 | 缺点 | 排除原因 |
+| Option | Benefits | Drawbacks | Reason for rejection |
 | --- | --- | --- | --- |
-| 备选方案 | 收益 | 成本 | 与当前约束的冲突 |
+| Alternative | Expected benefit | Cost | Conflict with a constraint |
 
-**后果**
+**Consequences**
 
-- 正面：预期收益。
-- 负面：需要承担的成本或限制。
-- 风险：可能出现的问题及应对措施。
+- Benefits: Expected improvements.
+- Costs: Additional work or limitations.
+- Risks: What could go wrong and how to mitigate it.
 
-**迁移路径**
+**Migration path**
 
-说明如何从现状过渡到新方案。
+Describe how to move from the current approach to the new one.
 
-**关联**
+**References**
 
-- PR：
-- Issue：
-- 受影响文档：
+- PR:
+- Issue:
+- Affected documents:
 ```
 
-## 记录索引
+## Decision index
 
-| ADR | 日期 | 标题 | 状态 |
+| ADR | Date | Title | Status |
 | --- | --- | --- | --- |
-| [002](#adr-002-按-go-的模块边界组织-c-服务端) | 2026-12-19 | 按 Go 的模块边界组织 C 服务端 | 已采纳 |
-| [001](#adr-001-采用-adr-记录架构决策) | 2026-12-19 | 采用 ADR 记录架构决策 | 已采纳 |
+| [002](#adr-002-organize-the-c-server-around-go-style-package-boundaries) | 2026-12-19 | Organize the C server around Go-style package boundaries | Accepted |
+| [001](#adr-001-record-architecture-decisions-as-adrs) | 2026-12-19 | Record architecture decisions as ADRs | Accepted |
 
-## ADR-002: 按 Go 的模块边界组织 C 服务端
+## ADR-002: Organize the C server around Go-style package boundaries
 
-**状态**：已采纳
+**Status**: Accepted
 
-**日期**：2026-12-19
+**Date**: 2026-12-19
 
-**背景**
+**Context**
 
-PanthX 使用 C 开发，优先面向 musl libc。网络处理、JSON 配置和 Lua 扩展各有独立职责。
-C 没有 Go 的包导入限制，仅靠目录命名无法阻止私有接口被其他目标使用。
+PanthX is written in C and targets musl libc first. Networking, JSON
+configuration, and Lua extensions have distinct responsibilities. Unlike Go,
+C does not restrict imports by directory. A directory name alone cannot
+prevent other targets from using private interfaces.
 
-**决策**
+**Decision**
 
-在 `cmd/panthx/main.c` 中组装依赖并启动服务。按职责将内部实现、私有头文件和单元测试放入
-`internal/<模块>/`，跨模块依赖不得成环。通过小接口传入依赖，明确错误返回和资源所有权。
+Wire dependencies and start the server in `cmd/panthx/main.c`. Group each
+module's implementation, private headers, and unit tests in
+`internal/<module>/`. Keep dependencies acyclic. Pass dependencies through
+small interfaces and make error returns and resource ownership explicit.
 
-文件内的辅助函数和数据使用 `static`。跨文件的内部接口使用 `panthx_internal_<模块>_` 前缀,
-仅通过私有头文件声明。构建目标不得对外发布内部头文件路径或内部符号。
+Use `static` for file-local helpers and data. Prefix internal interfaces shared
+across files with `panthx_internal_<module>_` and declare them only in private
+headers. Build targets must not expose internal include paths or symbols to
+external consumers.
 
-**替代方案**
+**Alternatives**
 
-| 方案 | 优点 | 缺点 | 排除原因 |
+| Option | Benefits | Drawbacks | Reason for rejection |
 | --- | --- | --- | --- |
-| 全部源文件放在同一目录 | 起步简单 | 难以判断接口属于哪个模块 | 无法直接体现内部依赖边界 |
-| 按文件类型集中存放所有头文件和实现 | 搜索路径少 | 私有声明容易与公开接口混用 | 不利于按职责维护模块及其测试 |
+| Put all sources in one directory | Simple initial setup | Interface ownership is unclear | Internal dependency boundaries are hard to see |
+| Group headers and implementations by file type | Fewer search paths | Private and public declarations can mix | Separates each module from its tests and interfaces |
 
-**后果**
+**Consequences**
 
-- 正面：修改某个模块时，可以就近查看实现、接口和单元测试。
-- 负面：构建配置需要明确区分生产、测试和私有依赖。
-- 风险：符号前缀不能阻止外部链接。需要核对构建目标的可见性、安装清单和导出符号。
+- Benefits: Maintainers can review a module's implementation, interfaces,
+  and unit tests together.
+- Costs: The build must distinguish production, test, and private dependencies.
+- Risks: A symbol prefix cannot prevent external linkage. Review target
+  visibility, install manifests, and exported symbols.
 
-**迁移路径**
+**Migration path**
 
-目前没有需要迁移的服务端源码。随首个实际功能引入所需目录和构建目标，不预建空模块。
+There was no server code to move when this decision was made. Create directories
+and build targets as features need them, not as empty placeholders.
 
-**关联**
+**References**
 
-- PR：无。
-- Issue：无。
-- 受影响文档：[AGENTS.md](AGENTS.md)。
-- 规范提交：`e98849c`。
+- PR: None.
+- Issue: None.
+- Affected documents: [AGENTS.md](AGENTS.md).
+- Guide commit: `e98849c`.
 
-## ADR-001: 采用 ADR 记录架构决策
+## ADR-001: Record architecture decisions as ADRs
 
-**状态**：已采纳
+**Status**: Accepted
 
-**日期**：2026-12-19
+**Date**: 2026-12-19
 
-**背景**
+**Context**
 
-项目需要同时保留当前开发规则和选择这些规则的原因。仅阅读现行规范，无法得知曾考虑过哪些方案,
-也难以判断过去的限制是否仍然成立。
+Maintainers need both the current development rules and the reasons behind
+them. The rules alone do not show which alternatives were considered or
+whether the original constraints still apply.
 
-**决策**
+**Decision**
 
-在仓库根目录的 `DECISIONS.md` 维护带编号的架构决策记录和索引。标题使用稳定编号和决策名称,
-日期单列。涉及架构决策的业务代码变更完成后立即更新记录。AI 不得通过改写 `AGENTS.md` 记录新决策。
+Maintain numbered architecture decision records (ADRs) and an index in
+`DECISIONS.md` at the repository root. Use a stable ID and title for each
+heading and list the date separately. Update the log immediately after
+implementing a change that affects an architecture decision. AI agents must
+not rewrite `AGENTS.md` to record new decisions.
 
-**替代方案**
+**Alternatives**
 
-| 方案 | 优点 | 缺点 | 排除原因 |
+| Option | Benefits | Drawbacks | Reason for rejection |
 | --- | --- | --- | --- |
-| 只用 Git 提交说明 | 不需额外文件 | 同一决策可能分散在多次提交中 | 难以一处查明当前状态和替代关系 |
-| 把决策历史追加到开发规范 | 阅读入口单一 | 历史选择和现行指令混杂 | 规范定稿后仅由人类维护，无法作为 AI 持续更新的记录 |
+| Rely on Git commit messages | No extra file | One decision can span several commits | Hard to find its current status or replacement |
+| Append the history to the agent guide | One place to read | Past choices mix with current instructions | Only humans maintain the final guide, so agents cannot keep the log current there |
 
-**后果**
+**Consequences**
 
-- 正面：维护者可从索引查到决策依据、风险和受影响的文档。
-- 负面：每次变更需要同步维护索引与正文。
-- 风险：遗漏状态更新可能让旧方案看似仍然有效。评审时应核对状态和替代关系。
+- Benefits: The index helps maintainers find the rationale, risks, and
+  affected documents for each decision.
+- Costs: Every change requires keeping the index and records in sync.
+- Risks: An outdated status can make an old approach appear current. Check
+  statuses and links to superseding decisions during review.
 
-**迁移路径**
+**Migration path**
 
-从本次提交开始使用 ADR 编号，不改写历史提交。后续决策沿用上方模板。
+Start numbering records with this decision. Leave earlier commits intact
+and use the template above for subsequent decisions.
 
-**关联**
+**References**
 
-- PR：无。
-- Issue：无。
-- 受影响文档：[AGENTS.md](AGENTS.md)。
-- 格式参考：[ai-workflow-notes 的 DECISIONS.md](https://github.com/li-jiayue-work/ai-workflow-notes/blob/main/DECISIONS.md)。
+- PR: None.
+- Issue: None.
+- Affected documents: [AGENTS.md](AGENTS.md).
+- Format reference: [ai-workflow-notes DECISIONS.md](https://github.com/li-jiayue-work/ai-workflow-notes/blob/main/DECISIONS.md).
