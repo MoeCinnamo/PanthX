@@ -1,0 +1,1 @@
+[ERROR] Invalid arguments. Try panthx --help.

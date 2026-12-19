@@ -91,6 +91,9 @@ if [ "$help" = y ]; then
 else
     compile cmd/panthx/main.c main
 fi
+if [ "$tests" = y ]; then
+    compile tests/help_test.c cli_test
+fi
 wait_batch
 
 # Package and test only the candidate, preserving the last successful build on failure.
@@ -102,7 +105,8 @@ if [ "$tests" = y ]; then
     if [ "$help" = y ]; then
         "$cc" "$work/help_test.o" "$work/help.o" -o "$work/help_test$suffix"
     fi
-    sh scripts/tests.sh "$work/$binary" "$help" "$work/help_test$suffix"
+    "$cc" "$work/cli_test.o" -o "$work/cli_test$suffix"
+    sh scripts/tests.sh "$work/$binary" "$help" "$work/help_test$suffix" "$work/cli_test$suffix"
 else
     printf '[WARN] Tests skipped (--no-tests).\n' >&2
 fi

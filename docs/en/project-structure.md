@@ -20,14 +20,16 @@ pkg/<library>/          Third-party upstream source
 configs/                Configuration files
 examples/               Runnable examples
 scripts/tests/          Shell runners for black-box tests
+tests/                  Black-box C tests for the built executable
 tests/fixtures/         Black-box test inputs and expected outputs
 docs/                   Language-organized documentation
 ```
 
 Put white-box unit tests in the owning package's `tests/` subdirectory.
-Keep black-box shell runners under `scripts/tests/` and their fixtures under
-`tests/`. Shell scripts belong only under `scripts/`. Never link test code into
-the production executable.
+The runner in `scripts/tests/` launches the candidate. `tests/help_test.c`
+checks its exit status, stdout, and stderr against the CLI contract.
+Keep shell scripts under `scripts/` only. Never link test code into the
+production executable.
 
 Each directory should own one cohesive responsibility, and dependencies must
 remain acyclic. `internal/` contains private PanthX implementations.

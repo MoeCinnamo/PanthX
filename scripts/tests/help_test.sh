@@ -3,35 +3,25 @@ set -eu
 cd "$(dirname "$0")/../.."
 binary=$1
 enabled=$2
+checker=$3
 
-fail() {
-    printf '[ERROR] %s\n' "$1" >&2
-    exit 1
-}
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' 0
 
-[ -x "$binary" ] || fail "Missing executable: $binary"
-expected=$(cat tests/fixtures/help/expected-output.txt)
-
-check_help() {
+run_case() {
+    kind=$1
+    shift
     status=0
-    output=$("$binary" "$@" 2>&1) || status=$?
-    if [ "$enabled" = y ]; then
-        [ "$status" -eq 0 ] || fail "Help failed: panthx $*"
-        # Normalize Windows CRLF output before comparing.
-        output=$(printf '%s' "$output" | tr -d '\r')
-        [ "$output" = "$expected" ] || fail "Unexpected help: panthx $*"
-    else
-        [ "$status" -ne 0 ] && [ -z "$output" ] || fail "Help not disabled: panthx $*"
-    fi
+    "$binary" "$@" >"$tmp/out" 2>"$tmp/err" || status=$?
+    "$checker" "$enabled" "$kind" "$status" "$tmp/out" "$tmp/err" || {
+        printf '[ERROR] CLI black-box test failed: panthx %s\n' "$*" >&2
+        exit 1
+    }
 }
 
-check_help
-check_help help
-check_help -h
-check_help --help
-if "$binary" --unknown >/dev/null 2>&1; then
-    fail 'Unknown option accepted.'
-fi
-if "$binary" help extra >/dev/null 2>&1; then
-    fail 'Extra argument accepted.'
-fi
+run_case help
+run_case help help
+run_case help -h
+run_case help --help
+run_case invalid --unknown
+run_case invalid help extra

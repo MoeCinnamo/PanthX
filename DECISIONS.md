@@ -83,17 +83,19 @@ fixtures where those make inputs and expectations explicit.
 
 **Decision**
 
-Keep black-box test runners under `scripts/tests/` and their reusable inputs,
-configuration samples, and expected outputs under `tests/fixtures/`. Store all
-repository shell scripts under `scripts/`. Keep white-box test code in the
-owning package's `tests/` directory, and invoke black-box runners through
-`scripts/tests.sh`.
+Keep black-box C tests in the root `tests/` directory and their inputs and
+expected outputs in `tests/fixtures/`. Build each test separately from the
+server. For CLI tests, the shell runner launches the packaged candidate and
+captures its exit status, stdout, and stderr. The C test checks those results
+without calling server internals. Keep all shell scripts under `scripts/` and
+invoke runners in `scripts/tests/` through `scripts/tests.sh`. White-box tests
+stay in the owning package's `tests/` directory.
 
 **Alternatives**
 
 | Option | Benefits | Drawbacks | Reason for rejection |
 | --- | --- | --- | --- |
-| Keep shell runners in root `tests/` | Conventional test directory | Mixes executable scripts with fixture data and violates script placement | Does not provide the requested fixture-only root test area |
+| Keep shell runners in root `tests/` | Conventional test directory | Scatters shell scripts across the tree | Shell scripts belong under `scripts/` |
 | Generate all inputs inside runners | Fewer checked-in files | Hides test cases in shell code and makes them harder to inspect or reuse | Fixtures should be real, reviewable test data |
 
 **Consequences**
