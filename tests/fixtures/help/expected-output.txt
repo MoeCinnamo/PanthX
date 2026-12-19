@@ -1,0 +1,10 @@
+PanthX - High-performance web server
+
+Usage:
+  panthx [command] [options]
+
+Commands:
+  help          Show available commands and options
+
+Options:
+  -h, --help    Show this help message

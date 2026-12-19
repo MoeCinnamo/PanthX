@@ -18,9 +18,11 @@ internal/platform/      平台適配
 pkg/<library>/          第三方上游源代碼
 configs/                配置文件
 examples/               可運行示例
-tests/                  黑盒、集成和端到端測試
+scripts/tests/          黑盒測試的 shell 執行腳本
+tests/fixtures/         黑盒測試輸入和預期輸出
 docs/                   按語言組織的說明文件
 ```
 
-白盒單元測試放在對應包的 `tests/` 子目錄；黑盒和集成測試放在根目錄
-`tests/`。測試代碼不得鏈接進生產可執行文件。
+白盒單元測試放在對應套件的 `tests/` 子目錄；黑盒測試執行腳本放在
+`scripts/tests/`，所需夾具放在根目錄 `tests/`。Shell 腳本只能位於
+`scripts/` 下。測試程式碼不得連結進生產可執行檔。

@@ -18,12 +18,14 @@ internal/platform/      平台适配
 pkg/<library>/          第三方上游源代码
 configs/                配置文件
 examples/               可运行示例
-tests/                  黑盒、集成和端到端测试
+scripts/tests/          黑盒测试的 shell 运行脚本
+tests/fixtures/         黑盒测试输入和预期输出
 docs/                   按语言组织的说明文档
 ```
 
-白盒单元测试放在对应包的 `tests/` 子目录；黑盒及集成测试放在根目录
-`tests/`。测试代码不得链接进生产可执行文件。
+白盒单元测试放在对应包的 `tests/` 子目录；黑盒测试运行脚本放在
+`scripts/tests/`，所需夹具放在根目录 `tests/`。Shell 脚本只能位于
+`scripts/` 下。测试代码不得链接进生产可执行文件。
 
 每个目录应拥有一个内聚职责，依赖保持无环。`internal/` 中放置 PanthX
 私有实现；`pkg/` 专用于仓库内的第三方上游代码，不代表 PanthX 公共 API。

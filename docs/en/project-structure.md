@@ -19,13 +19,15 @@ internal/platform/      Platform-specific adapters
 pkg/<library>/          Third-party upstream source
 configs/                Configuration files
 examples/               Runnable examples
-tests/                  Black-box, integration, and end-to-end tests
+scripts/tests/          Shell runners for black-box tests
+tests/fixtures/         Black-box test inputs and expected outputs
 docs/                   Language-organized documentation
 ```
 
 Put white-box unit tests in the owning package's `tests/` subdirectory.
-Black-box and integration tests belong in the root `tests/`. Never link test
-code into the production executable.
+Keep black-box shell runners under `scripts/tests/` and their fixtures under
+`tests/`. Shell scripts belong only under `scripts/`. Never link test code into
+the production executable.
 
 Each directory should own one cohesive responsibility, and dependencies must
 remain acyclic. `internal/` contains private PanthX implementations.

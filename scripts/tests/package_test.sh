@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 fail() {
     printf '[ERROR] %s\n' "$1" >&2
@@ -9,7 +9,7 @@ fail() {
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' 0
-printf 'PanthX packaging test input\n' > "$tmp/input"
+cp tests/fixtures/package/input.txt "$tmp/input"
 printf '%s\n' \
     '#!/bin/sh' \
     'set -eu' \

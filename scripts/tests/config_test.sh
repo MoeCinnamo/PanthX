@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 fail() {
     printf '[ERROR] %s\n' "$1" >&2
@@ -31,25 +31,26 @@ sh scripts/make.sh --reset >/dev/null
 [ "$(sh scripts/make.sh --get build_CompressionUltraBrute)" = n ] || fail 'Ultra-Brute must default to disabled.'
 [ "$(sh scripts/make.sh --get build_GeneralStripMode)" = none ] || fail 'Symbols must be kept by default.'
 
-printf '%s\n' 2 1 2 4 3 4 5 3 1 2 2 4 |
-    sh scripts/make.sh --console >/dev/null
+sh scripts/make.sh --console \
+    < tests/fixtures/config/console-selections.txt >/dev/null
 [ "$(sh scripts/make.sh --get build_Compression)" = y ] || fail 'Compression submenu did not save UPX.'
 [ "$(sh scripts/make.sh --get build_CompressionLevel)" = 4 ] || fail 'Compression submenu did not save the level.'
 [ "$(sh scripts/make.sh --get build_CompressionLzma)" = y ] || fail 'Compression submenu did not save LZMA.'
 [ "$(sh scripts/make.sh --get build_CompressionUltraBrute)" = y ] || fail 'Compression submenu did not save Ultra-Brute.'
 [ "$(sh scripts/make.sh --get build_GeneralStripMode)" = debug ] || fail 'General submenu did not save symbol handling.'
 
-printf '%s\n' 'help_Help=y' 'help_Help=n' > config.mak
+cp tests/fixtures/config/duplicate-config.mak config.mak
 if sh scripts/make.sh --get help_Help >/dev/null 2>&1; then
     fail 'Duplicate configuration keys were accepted.'
 fi
 
-printf '%s\n' 'app_Help=y' > config.mak
+cp tests/fixtures/config/wrong-prefix.mak config.mak
 if sh scripts/make.sh --get help_Help >/dev/null 2>&1; then
     fail 'A configuration key with the wrong package prefix was accepted.'
 fi
 
-printf 'unknown=$(touch %s/marker)\n' "$tmp" > config.mak
+sed "s|@MARKER@|$tmp/marker|g" \
+    tests/fixtures/config/command-substitution.mak.in > config.mak
 if sh scripts/make.sh --get help_Help >/dev/null 2>&1; then
     fail 'Unknown configuration keys were accepted.'
 fi

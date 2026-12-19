@@ -60,12 +60,66 @@ Describe how to move from the current approach to the new one.
 
 | ADR | Date | Title | Status |
 | --- | --- | --- | --- |
+| [007](#adr-007-store-black-box-fixtures-separately-from-test-runners) | 2026-12-19 | Store black-box fixtures separately from test runners | Accepted |
 | [006](#adr-006-organize-human-readable-documents-by-locale) | 2026-12-19 | Organize human-readable documents by locale | Accepted |
 | [005](#adr-005-use-package-scoped-configuration-keys-and-package-help) | 2026-12-19 | Use package-scoped configuration keys and package help | Accepted |
 | [004](#adr-004-configure-and-gate-builds-with-ash-compatible-scripts) | 2026-12-19 | Configure and gate builds with ash-compatible scripts | Accepted |
 | [003](#adr-003-keep-vendored-source-in-pkg) | 2026-12-19 | Keep vendored source in pkg | Accepted |
 | [002](#adr-002-organize-the-c-server-around-go-style-package-boundaries) | 2026-12-19 | Organize the C server around Go-style package boundaries | Accepted |
 | [001](#adr-001-record-architecture-decisions-as-adrs) | 2026-12-19 | Record architecture decisions as ADRs | Accepted |
+
+## ADR-007: Store black-box fixtures separately from test runners
+
+**Status**: Accepted
+
+**Date**: 2026-12-19
+
+**Context**
+
+The root `tests/` directory contained only shell runners, leaving no stable
+place for black-box inputs and expected outputs. Shell files are project
+scripts and must remain under `scripts/`, while tests should use checked-in
+fixtures where those make inputs and expectations explicit.
+
+**Decision**
+
+Keep black-box test runners under `scripts/tests/` and their reusable inputs,
+configuration samples, and expected outputs under `tests/fixtures/`. Store all
+repository shell scripts under `scripts/`. Keep white-box test code in the
+owning package's `tests/` directory, and invoke black-box runners through
+`scripts/tests.sh`.
+
+**Alternatives**
+
+| Option | Benefits | Drawbacks | Reason for rejection |
+| --- | --- | --- | --- |
+| Keep shell runners in root `tests/` | Conventional test directory | Mixes executable scripts with fixture data and violates script placement | Does not provide the requested fixture-only root test area |
+| Generate all inputs inside runners | Fewer checked-in files | Hides test cases in shell code and makes them harder to inspect or reuse | Fixtures should be real, reviewable test data |
+
+**Consequences**
+
+- Benefits: Black-box test inputs and expected outputs are visible as data, and
+  shell-script locations are predictable.
+- Costs: Test runners must resolve the repository root before reading fixtures.
+- Risks: A moved runner can calculate the wrong root. Exercise the complete test
+  entry point and verify fixture paths after moves.
+
+**Migration path**
+
+Move the existing black-box shell runners from `tests/` to `scripts/tests/`,
+move reusable test data into `tests/fixtures/`, and update the central test
+entry point and localized project-structure documents. No production code
+changes are required.
+
+**References**
+
+- PR: None.
+- Issue: None.
+- Affected documents: [AGENTS.md](AGENTS.md),
+  [docs/en/project-structure.md](docs/en/project-structure.md),
+  [docs/zh-CN/project-structure.md](docs/zh-CN/project-structure.md),
+  [docs/zh-HK/project-structure.md](docs/zh-HK/project-structure.md),
+  [docs/ja-JP/project-structure.md](docs/ja-JP/project-structure.md).
 
 ## ADR-006: Organize human-readable documents by locale
 

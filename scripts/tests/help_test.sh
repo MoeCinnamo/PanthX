@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+cd "$(dirname "$0")/../.."
 binary=$1
 enabled=$2
 
@@ -9,16 +10,7 @@ fail() {
 }
 
 [ -x "$binary" ] || fail "Missing executable: $binary"
-expected='PanthX - High-performance web server
-
-Usage:
-  panthx [command] [options]
-
-Commands:
-  help          Show available commands and options
-
-Options:
-  -h, --help    Show this help message'
+expected=$(cat tests/fixtures/help/expected-output.txt)
 
 check_help() {
     status=0
