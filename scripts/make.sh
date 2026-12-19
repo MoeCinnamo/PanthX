@@ -148,11 +148,15 @@ console_compression() {
 console_general() {
     while :; do
         printf '\nGeneral Configuration\n'
-        printf '  1) Symbol handling: %s\n' "$strip_mode"
-        printf '  2) Back\n'
+        printf '  1) Command help: %s\n' "$help"
+        printf '  2) Symbol handling: %s\n' "$strip_mode"
+        printf '  3) Back\n'
         console_read 'Select an option: '
         case $answer in
             1)
+                toggle help
+                ;;
+            2)
                 while :; do
                     printf '\nSymbol Handling\n'
                     printf '  1) Keep all symbols\n'
@@ -169,7 +173,7 @@ console_general() {
                     esac
                 done
                 ;;
-            2|b|B) return ;;
+            3|b|B) return ;;
             *) printf 'Invalid selection.\n' ;;
         esac
     done
@@ -178,20 +182,18 @@ console_general() {
 console() {
     while :; do
         printf '\nPanthX Build Configuration\n'
-        printf '  1) Command help: %s\n' "$help"
-        printf '  2) Compression >\n'
-        printf '  3) General >\n'
-        printf '  4) Save and exit\n'
-        printf '  5) Reset to defaults\n'
-        printf '  6) Exit without saving\n'
+        printf '  1) Compression >\n'
+        printf '  2) General >\n'
+        printf '  3) Save and exit\n'
+        printf '  4) Reset to defaults\n'
+        printf '  5) Exit without saving\n'
         console_read 'Select an option: '
         case $answer in
-            1) toggle help ;;
-            2) console_compression ;;
-            3) console_general ;;
-            4) return ;;
-            5) defaults; printf 'Configuration reset to defaults.\n' ;;
-            6|q|Q) exit 0 ;;
+            1) console_compression ;;
+            2) console_general ;;
+            3) return ;;
+            4) defaults; printf 'Configuration reset to defaults.\n' ;;
+            5|q|Q) exit 0 ;;
             *) printf 'Invalid selection.\n' ;;
         esac
     done
@@ -199,22 +201,21 @@ console() {
 
 menu_size() {
     case $screen in
-        main) printf 6 ;;
+        main) printf 5 ;;
         compression) printf 5 ;;
         level) printf 10 ;;
-        general) printf 2 ;;
+        general) printf 3 ;;
         strip) printf 4 ;;
     esac
 }
 
 menu_label() {
     case $screen:$1 in
-        main:0) printf 'Command help (help_Help): %s' "$help" ;;
-        main:1) printf 'Compression >' ;;
-        main:2) printf 'General >' ;;
-        main:3) printf 'Save and exit' ;;
-        main:4) printf 'Reset to defaults' ;;
-        main:5) printf 'Exit without saving' ;;
+        main:0) printf 'Compression >' ;;
+        main:1) printf 'General >' ;;
+        main:2) printf 'Save and exit' ;;
+        main:3) printf 'Reset to defaults' ;;
+        main:4) printf 'Exit without saving' ;;
         compression:0) printf 'UPX compression: %s' "$compression" ;;
         compression:1) printf 'Compression level: %s' "$compression_level" ;;
         compression:2) printf 'LZMA: %s' "$compression_lzma" ;;
@@ -230,8 +231,9 @@ menu_label() {
         level:7) printf 'Level 8' ;;
         level:8) printf 'Level 9' ;;
         level:9) printf 'Back' ;;
-        general:0) printf 'Symbol handling: %s >' "$strip_mode" ;;
-        general:1) printf 'Back' ;;
+        general:0) printf 'Command help (help_Help): %s' "$help" ;;
+        general:1) printf 'Symbol handling: %s >' "$strip_mode" ;;
+        general:2) printf 'Back' ;;
         strip:0) printf 'Keep all symbols' ;;
         strip:1) printf 'Strip debug information' ;;
         strip:2) printf 'Strip all symbols' ;;
@@ -267,39 +269,39 @@ draw_tui() {
 
 tui_select() {
     case $screen:$focus in
-        main:0) toggle help ;;
-        main:1) screen=compression; focus=0 ;;
-        main:2) screen=general; focus=0 ;;
-        main:3) tui_done=y ;;
-        main:4) defaults ;;
-        main:5) tui_cancel=y ;;
+        main:0) screen=compression; focus=0 ;;
+        main:1) screen=general; focus=0 ;;
+        main:2) tui_done=y ;;
+        main:3) defaults ;;
+        main:4) tui_cancel=y ;;
         compression:0) toggle compression ;;
         compression:1) screen=level; focus=$((compression_level - 1)) ;;
         compression:2) toggle compression_lzma ;;
         compression:3)
             toggle compression_ultra_brute
             ;;
-        compression:4) screen=main; focus=1 ;;
+        compression:4) screen=main; focus=0 ;;
         level:9) screen=compression; focus=1 ;;
         level:*)
             compression_level=$((focus + 1))
             screen=compression; focus=1
             ;;
-        general:0) screen=strip; focus=0 ;;
-        general:1) screen=main; focus=2 ;;
-        strip:3) screen=general; focus=0 ;;
-        strip:0) strip_mode=none; screen=general; focus=0 ;;
-        strip:1) strip_mode=debug; screen=general; focus=0 ;;
-        strip:2) strip_mode=all; screen=general; focus=0 ;;
+        general:0) toggle help ;;
+        general:1) screen=strip; focus=0 ;;
+        general:2) screen=main; focus=1 ;;
+        strip:3) screen=general; focus=1 ;;
+        strip:0) strip_mode=none; screen=general; focus=1 ;;
+        strip:1) strip_mode=debug; screen=general; focus=1 ;;
+        strip:2) strip_mode=all; screen=general; focus=1 ;;
     esac
 }
 
 tui_back() {
     case $screen in
-        compression) screen=main; focus=1 ;;
+        compression) screen=main; focus=0 ;;
         level) screen=compression; focus=1 ;;
-        general) screen=main; focus=2 ;;
-        strip) screen=general; focus=0 ;;
+        general) screen=main; focus=1 ;;
+        strip) screen=general; focus=1 ;;
         *) tui_cancel=y ;;
     esac
 }

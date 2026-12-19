@@ -5,10 +5,10 @@ the English command-line menus. Settings are written to the ignored root
 `config.mak`; do not commit it. Use `scripts/make.sh --reset` to generate
 defaults when an existing configuration uses incompatible keys.
 
-The main menu contains help, compression, general settings, save, reset, and
-exit. The Compression submenu controls UPX, compression level, LZMA, and
-Ultra-Brute. The General submenu controls symbol handling: keep all symbols,
-strip debug information, or strip all symbols.
+The main menu contains compression, general settings, save, reset, and exit.
+The Compression submenu controls UPX, compression level, LZMA, and
+Ultra-Brute. The General submenu controls command help and symbol handling:
+keep all symbols, strip debug information, or strip all symbols.
 
 Defaults:
 
