@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
-bool app_Help_isRequest(int argc, char *const argv[])
+bool help_Usage_isRequest(int argc, char *const argv[])
 {
     return argc == 1 ||
            (argc == 2 && (strcmp(argv[1], "help") == 0 ||
@@ -12,7 +12,7 @@ bool app_Help_isRequest(int argc, char *const argv[])
                           strcmp(argv[1], "--help") == 0));
 }
 
-int app_Help_printUsage(FILE *output)
+int help_Usage_printUsage(FILE *output)
 {
     static const char usage[] =
         "PanthX - High-performance web server\n"

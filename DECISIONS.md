@@ -60,10 +60,107 @@ Describe how to move from the current approach to the new one.
 
 | ADR | Date | Title | Status |
 | --- | --- | --- | --- |
+| [006](#adr-006-organize-human-readable-documents-by-locale) | 2026-12-19 | Organize human-readable documents by locale | Accepted |
+| [005](#adr-005-use-package-scoped-configuration-keys-and-package-help) | 2026-12-19 | Use package-scoped configuration keys and package help | Accepted |
 | [004](#adr-004-configure-and-gate-builds-with-ash-compatible-scripts) | 2026-12-19 | Configure and gate builds with ash-compatible scripts | Accepted |
 | [003](#adr-003-keep-vendored-source-in-pkg) | 2026-12-19 | Keep vendored source in pkg | Accepted |
 | [002](#adr-002-organize-the-c-server-around-go-style-package-boundaries) | 2026-12-19 | Organize the C server around Go-style package boundaries | Accepted |
 | [001](#adr-001-record-architecture-decisions-as-adrs) | 2026-12-19 | Record architecture decisions as ADRs | Accepted |
+
+## ADR-006: Organize human-readable documents by locale
+
+**Status**: Accepted
+
+**Date**: 2026-12-19
+
+**Context**
+
+PanthX needs human-readable guidance in multiple languages, including material
+such as directory maps and build options that will evolve with the codebase.
+Keeping these details in the agent guide makes that guide harder to maintain
+and risks treating temporary layouts as stable requirements.
+
+**Decision**
+
+Organize human-readable project documentation under `docs/<locale>/`, using
+BCP 47 locale tags such as `zh-CN`, `zh-HK`, `en`, and `ja-JP`. Maintain a
+top-level index and corresponding language indexes. Put changeable directory
+maps, module placement, and build configuration details in those documents.
+Keep `AGENTS.md` focused on stable collaboration and engineering requirements
+and `DECISIONS.md` focused on English architecture decisions.
+
+**Alternatives**
+
+| Option | Benefits | Drawbacks | Reason for rejection |
+| --- | --- | --- | --- |
+| Keep all guidance in `AGENTS.md` | One place to look | Mixes agent rules with evolving human documentation | Blurs ownership and creates noisy rule changes |
+| Use separate unlocalized documents | Fewer duplicated files | No clear language navigation | Does not serve the project's multilingual readers |
+
+**Consequences**
+
+- Benefits: Readers can navigate in their language, while evolving details can
+  change without rewriting stable agent rules.
+- Costs: Equivalent language documents need maintenance as project behavior
+  changes.
+- Risks: Locales may drift. Update all equivalents when changing shared facts.
+
+**Migration path**
+
+Add the locale indexes and move evolving documentation into the appropriate
+documents as it is written or revised. No implementation files need migration.
+
+**References**
+
+- PR: None.
+- Issue: None.
+- Affected documents: [AGENTS.md](AGENTS.md), [docs/README.md](docs/README.md).
+
+## ADR-005: Use package-scoped configuration keys and package help
+
+**Status**: Accepted
+
+**Date**: 2026-12-19
+
+**Context**
+
+The command help implementation belongs to `internal/help`, while its
+configuration key was previously named with an `app_` prefix. Shared prefixes
+make ownership unclear and allow unrelated packages to collide.
+
+**Decision**
+
+Name package-owned configuration keys with the owning package prefix. A prefix
+belongs to exactly one package or explicitly named subsystem. The help feature
+is therefore `help_Help`; build-wide settings use the `build_` prefix. Store
+the implementation and white-box tests in `internal/help/` and
+`internal/help/tests/`. Keep the package's cross-file C entry points namespaced
+as `help_Usage_*`.
+
+**Alternatives**
+
+| Option | Benefits | Drawbacks | Reason for rejection |
+| --- | --- | --- | --- |
+| Keep `app_Help` | No config migration | Misstates ownership and invites collisions | Conflicts with package-scoped names |
+| Use unprefixed keys | Shorter names | No ownership boundary | Cannot safely compose package configuration |
+
+**Consequences**
+
+- Benefits: Configuration ownership is explicit and package prefixes cannot
+  silently be reused by another package.
+- Costs: Existing local `config.mak` files must be regenerated.
+- Risks: Stale keys must be rejected. Use `scripts/make.sh --reset` to create a
+  fresh configuration instead of accepting ambiguous aliases.
+
+**Migration path**
+
+Run `scripts/make.sh --reset` to regenerate the untracked `config.mak`. No
+committed configuration file requires migration.
+
+**References**
+
+- PR: None.
+- Issue: None.
+- Affected documents: [AGENTS.md](AGENTS.md), [ADR-004](#adr-004-configure-and-gate-builds-with-ash-compatible-scripts).
 
 ## ADR-004: Configure and gate builds with ash-compatible scripts
 
@@ -80,9 +177,16 @@ configuration screen and automation on BusyBox ash and on Windows with MSYS2.
 
 Use `#!/bin/sh` with LF endings, without Make. Run `scripts/make.sh` to
 generate an untracked root `config.mak`. The English TUI and `--console`
-write the same data. Use `--console --enable app_Help` for the default or
-`--console --disable app_Help` to omit the help implementation and strings.
-Read the configuration as data, never as executable shell input.
+write the same data. Use `--console --enable help_Help` for the default or
+`--console --disable help_Help` to omit the help implementation and strings.
+Read the configuration as data, never as executable shell input. Package the
+candidate after linking: apply the selected symbol policy, optionally compress
+with UPX, verify a compressed candidate with UPX, run unit tests, then replace
+the previous executable only after success. UPX compression defaults to off;
+when enabled, require the UPX executable, use level 8, and pass LZMA explicitly
+on or off. Ultra-Brute takes precedence over the selected level. Keep all
+symbols by default; support retaining symbols, stripping debug data, or
+stripping all symbols.
 
 With help enabled, no arguments, `help`, `-h`, and `--help` print the same
 English command list. A disabled build neither compiles nor links the help
@@ -110,7 +214,7 @@ the production link.
 
 **Migration path**
 
-For a fresh checkout, run `scripts/make.sh --console --enable app_Help`
+For a fresh checkout, run `scripts/make.sh --console --enable help_Help`
 before the first build. No existing build files need conversion.
 
 **References**

@@ -25,7 +25,7 @@ check_help() {
     output=$("$binary" "$@" 2>&1) || status=$?
     if [ "$enabled" = y ]; then
         [ "$status" -eq 0 ] || fail "Help failed: panthx $*"
-        # Windows 的标准输出使用 CRLF, 比较前仅统一换行符.
+        # Normalize Windows CRLF output before comparing.
         output=$(printf '%s' "$output" | tr -d '\r')
         [ "$output" = "$expected" ] || fail "Unexpected help: panthx $*"
     else

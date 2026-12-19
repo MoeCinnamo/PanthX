@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-# 单独运行时先按当前配置构建, 由构建脚本传回本轮候选文件, 不测试旧产物.
+# When run directly, build the configured candidate instead of testing an old artifact.
 if [ "$#" -eq 0 ]; then
     exec sh scripts/build.sh
 fi
@@ -17,3 +17,7 @@ if [ "$2" = y ]; then
 fi
 sh tests/help_test.sh "$1" "$2"
 printf '[INFO] CLI black-box tests passed.\n'
+sh tests/package_test.sh
+printf '[INFO] Packaging option tests passed.\n'
+sh tests/config_test.sh
+printf '[INFO] Build configuration tests passed.\n'

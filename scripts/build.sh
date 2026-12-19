@@ -27,7 +27,12 @@ case $jobs in
 esac
 [ "$jobs" -gt 0 ] 2>/dev/null || fail 'Job count must be a positive integer.'
 
-help=$(sh scripts/make.sh --get app_Help)
+help=$(sh scripts/make.sh --get help_Help)
+compression=$(sh scripts/make.sh --get build_Compression)
+compression_level=$(sh scripts/make.sh --get build_CompressionLevel)
+compression_lzma=$(sh scripts/make.sh --get build_CompressionLzma)
+compression_ultra_brute=$(sh scripts/make.sh --get build_CompressionUltraBrute)
+strip_mode=$(sh scripts/make.sh --get build_GeneralStripMode)
 suffix=
 case $(uname -s) in
     MSYS*|MINGW*|UCRT*|CLANG*)
@@ -44,11 +49,12 @@ esac
 command -v "$cc" >/dev/null 2>&1 || fail "Compiler not found: $cc"
 mkdir -p build
 work=$(mktemp -d build/.panthx.XXXXXX)
-trap 'rm -rf "$work"' EXIT
+trap 'rm -rf "$work"' 0
 trap 'exit 1' HUP INT TERM
-printf '[INFO] Compiler: %s, jobs: %s, app_Help=%s\n' "$cc" "$jobs" "$help"
+printf '[INFO] Compiler: %s, jobs: %s, help_Help=%s, compression=%s, strip=%s\n' \
+    "$cc" "$jobs" "$help" "$compression" "$strip_mode"
 
-# 按批次等待每个编译进程, 避免某个目标失败时仍然继续链接.
+# Wait for each compilation batch before linking.
 pids=
 count=0
 wait_batch() {
@@ -76,20 +82,22 @@ compile() {
 
 set -- "$work/main.o"
 if [ "$help" = y ]; then
-    compile cmd/panthx/main.c main -DAPP_HELP
-    compile internal/app/help.c help
+    compile cmd/panthx/main.c main -DPANTHX_HELP_ENABLED
+    compile internal/help/help.c help
     set -- "$@" "$work/help.o"
     if [ "$tests" = y ]; then
-        compile internal/app/tests/help_test.c help_test
+        compile internal/help/tests/help_test.c help_test
     fi
 else
     compile cmd/panthx/main.c main
 fi
 wait_batch
 
-# 测试只接触候选文件. 失败时保留上次成功构建的产物.
+# Package and test only the candidate, preserving the last successful build on failure.
 binary=panthx$suffix
-"$cc" "$@" -o "$work/$binary"
+"$cc" "$@" -o "$work/linked$binary"
+sh scripts/package.sh "$work/linked$binary" "$work/$binary" "$strip_mode" \
+    "$compression" "$compression_level" "$compression_lzma" "$compression_ultra_brute"
 if [ "$tests" = y ]; then
     if [ "$help" = y ]; then
         "$cc" "$work/help_test.o" "$work/help.o" -o "$work/help_test$suffix"

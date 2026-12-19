@@ -1,9 +1,10 @@
 # PanthX Agent Guide
 
-> **Human-maintained file.** This guide is final and read-only for AI agents.
-> Agents MUST NOT edit, reformat, regenerate, rename, replace, move, or delete
-> `AGENTS.md`, directly or through tools, scripts, or other agents. Report any
-> problem to a human maintainer in chat. Only a human may change this file.
+> **Human-maintained file.** AI agents may edit this guide only with explicit
+> authorization in the current conversation. Once a human maintainer declares
+> it frozen, agents MUST NOT edit, reformat, regenerate, rename, replace, move,
+> or delete it, directly or through tools, scripts, or other agents. Report
+> problems in chat after it is frozen.
 
 PanthX is a high-concurrency web server written in C. Follow Go's approach to
 simplicity, package boundaries, composition, and explicit errors. Use C and
@@ -49,28 +50,11 @@ cohesive module and may contain several C translation units. Keep the
 dependency graph acyclic. Name modules for what they do, not `utils` or
 `common`. Create directories only when there is code or data to put in them.
 
-```text
-cmd/panthx/main.c       Process entry point and wiring only
-internal/app/           Command-line modules and help
-internal/config/        JSON parsing and validation
-internal/server/        Startup, shutdown, and request coordination
-internal/http/          HTTP protocol handling
-internal/net/           Socket and connection management
-internal/event/         Event dispatch
-internal/lua/           PanthX bindings and adapters for Lua
-internal/log/           Operational logging
-internal/platform/      Platform-specific adapters
-pkg/lua/                Upstream Lua source, if vendored
-configs/                Configuration files
-examples/               Runnable usage examples
-tests/                  Black-box, integration, and end-to-end tests
-docs/                   Supporting documentation
-```
-
-This is a layout guide, not a list of implemented features. Put white-box
-unit tests in the owning package's `tests/` directory, for example
-`internal/app/tests/help_test.c`. Put black-box tests in the root `tests/`
-directory. Never link test code into the production executable.
+The evolving directory map and module placement are documented under
+`docs/<locale>/`; see [docs/README.md](docs/README.md). Do not maintain a
+project tree in this guide. Put white-box unit tests in the owning package's
+`tests/` directory. Put black-box tests in the root `tests/` directory. Never
+link test code into the production executable.
 
 - Keep `main.c` thin. Put all application-only implementations and private
   headers under `internal/`. Keep protocol logic separate from system I/O.
@@ -114,6 +98,11 @@ C does not enforce Go's `internal/` import rule. Apply all three controls:
    in `app_script_parseArgs` or `app_Script_example`. Use uppercase namespaced
    macros and constants. Avoid reserved identifiers such as `__name` and
    `_Name`. Capitalization does not grant public ABI access or replace `static`.
+
+Configuration keys MUST be prefixed by exactly one owning package or
+subsystem, such as `help_Help` or `build_Compression`. Distinct packages MUST
+NOT reuse the same prefix. Parsers MUST reject duplicate, unknown, or invalid
+keys and MUST treat configuration as data, never executable shell input.
 
 ## 3. Errors, ownership, and concurrency
 
@@ -170,17 +159,29 @@ even if a particular libc version happens to provide an extension.
   cannot qualify a musl release. Prefer `-static` for embedded and container
   builds when all dependencies support static linking.
 
-## 5. Comments and messages
+## 5. Human-readable documentation
 
-- Write code comments in Chinese, preferably with ASCII punctuation. Explain
-  non-obvious constraints and reasoning, not the statement itself. Mark musl
+- Put user- and developer-facing documents under `docs/<locale>/`, such as
+  `docs/zh-CN/`, `docs/zh-HK/`, `docs/en/`, and `docs/ja-JP/`. Use BCP 47 locale
+  tags and update the [documentation index](docs/README.md).
+- Keep equivalent multilingual documents aligned where practical.
+- Put changeable directory maps, module placement, and detailed build options
+  in the relevant documents, not in this guide.
+- Keep `DECISIONS.md` for English architecture, toolchain, and dependency
+  records rather than general user documentation.
+
+## 6. Comments and messages
+
+- Write comments in source code and scripts in English, preferably with ASCII
+  punctuation. Explain non-obvious constraints and reasoning, not the statement
+  itself. Mark musl
   workarounds with `[musl-compat]` and explain the portability issue.
 - Document every public function declaration: purpose, parameters, ownership,
   return value, and possible errors. For example:
 
 ```c
-// 从 path 读取 JSON 配置并写入调用方持有的 cfg, 失败时保留原配置.
-// 成功返回 0, 读取失败返回 CONFIG_JSON_IO, 格式错误返回 CONFIG_JSON_INVALID.
+// Load JSON from path into the caller-owned cfg without changing it on failure.
+// Return 0 on success, CONFIG_JSON_IO on read failure, or CONFIG_JSON_INVALID on invalid input.
 int config_Json_load(config_Json *cfg, const char *path);
 ```
 
@@ -189,7 +190,7 @@ int config_Json_load(config_Json *cfg, const char *path);
 - Write command help and build configuration prompts (TUI and console) in
   English. Use Chinese or the active locale for other interactive messages.
 
-## 6. Decisions, verification, and commits
+## 7. Decisions, verification, and commits
 
 - The ADR template, index, and all decision records MUST be written in English.
 - Record architecture, toolchain, and external dependency decisions in the
