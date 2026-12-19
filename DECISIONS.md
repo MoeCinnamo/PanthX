@@ -134,14 +134,18 @@ prevent other targets from using private interfaces.
 **Decision**
 
 Wire dependencies and start the server in `cmd/panthx/main.c`. Group each
-module's implementation, private headers, and unit tests in
-`internal/<module>/`. Keep dependencies acyclic. Pass dependencies through
+package's implementation and private headers in `internal/<package>/`.
+Keep white-box tests in that package's `tests/` subdirectory and black-box
+tests in the root `tests/`. Keep dependencies acyclic. Pass dependencies through
 small interfaces and make error returns and resource ownership explicit.
 
-Use `static` for file-local helpers and data. Prefix internal interfaces shared
-across files with `panthx_internal_<module>_` and declare them only in private
-headers. Build targets must not expose internal include paths or symbols to
-external consumers.
+Use `static` for file-local helpers and data. The original
+`panthx_internal_<module>_` prefix is replaced by a package and a
+case-sensitive module name. Use `app_script` within a package and
+`app_Script` across packages, with lowerCamelCase members such as
+`app_Script_parseArgs`. Declare internal interfaces only in private headers.
+Build targets must not expose internal include paths or symbols to external
+consumers.
 
 **Alternatives**
 
