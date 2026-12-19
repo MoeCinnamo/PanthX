@@ -60,9 +60,58 @@ Describe how to move from the current approach to the new one.
 
 | ADR | Date | Title | Status |
 | --- | --- | --- | --- |
+| [004](#adr-004-configure-and-gate-builds-with-ash-compatible-scripts) | 2026-12-19 | Configure and gate builds with ash-compatible scripts | Accepted |
 | [003](#adr-003-keep-vendored-source-in-pkg) | 2026-12-19 | Keep vendored source in pkg | Accepted |
 | [002](#adr-002-organize-the-c-server-around-go-style-package-boundaries) | 2026-12-19 | Organize the C server around Go-style package boundaries | Accepted |
 | [001](#adr-001-record-architecture-decisions-as-adrs) | 2026-12-19 | Record architecture decisions as ADRs | Accepted |
+
+## ADR-004: Configure and gate builds with ash-compatible scripts
+
+**Status**: Accepted
+
+**Date**: 2026-12-19
+
+**Context**
+
+Help must be removable from the executable. Developers need an interactive
+configuration screen and automation on BusyBox ash and on Windows with MSYS2.
+
+**Decision**
+
+Use `#!/bin/sh` with LF endings, without Make. Run `scripts/make.sh` to
+generate an untracked root `config.mak`. The English TUI and `--console`
+write the same data. Use `--console --enable app_Help` for the default or
+`--console --disable app_Help` to omit the help implementation and strings.
+Read the configuration as data, never as executable shell input.
+
+Run `scripts/build.sh` with all available processors or `-j N` to cap
+parallel compilation. Run `scripts/tests.sh` before publishing the candidate
+unless the caller explicitly passes `--no-tests`. A failing test fails the
+build. Keep test binaries out of the production link.
+
+**Alternatives**
+
+| Option | Benefits | Drawbacks | Reason for rejection |
+| --- | --- | --- | --- |
+| Make and a generated makefile | Dependency tracking | Requires Make | The build must run with ash and a compiler |
+| Hide help at runtime | A single binary | Retains help data | Does not remove the module |
+
+**Consequences**
+
+- Benefits: CI and the terminal use the same switches and test policy.
+- Costs: Each checkout needs an explicit configuration step.
+- Risks: An untested build can regress. Make the bypass explicit in build output.
+
+**Migration path**
+
+For a fresh checkout, run `scripts/make.sh --console --enable app_Help`
+before the first build. No existing build files need conversion.
+
+**References**
+
+- PR: None.
+- Issue: None.
+- Affected documents: [AGENTS.md](AGENTS.md), [ADR-002](#adr-002-organize-the-c-server-around-go-style-package-boundaries).
 
 ## ADR-003: Keep vendored source in pkg
 
