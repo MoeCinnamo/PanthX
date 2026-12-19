@@ -1,6 +1,15 @@
-# PanthX
+<p align="center">
+  <img src="logo.png" width="180" alt="PanthX logo" />
+</p>
 
-**English** · [简体中文](README_zh-CN.md) · [繁體中文](README_zh-TW.md) · [日本語](README_ja-JP.md)
+<h1 align="center">PanthX</h1>
+
+<p align="center">
+  <strong>English</strong> ·
+  <a href="README_zh-CN.md">简体中文</a> ·
+  <a href="README_zh-TW.md">繁體中文</a> ·
+  <a href="README_ja-JP.md">日本語</a>
+</p>
 
 PanthX is a web server designed for high concurrency. It uses JSON for routine configuration and Lua for custom request handling.
 

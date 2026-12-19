@@ -1,6 +1,15 @@
-# PanthX
+<p align="center">
+  <img src="logo.png" width="180" alt="PanthX のロゴ" />
+</p>
 
-[English](README.md) · [简体中文](README_zh-CN.md) · [繁體中文](README_zh-TW.md) · **日本語**
+<h1 align="center">PanthX</h1>
+
+<p align="center">
+  <a href="README.md">English</a> ·
+  <a href="README_zh-CN.md">简体中文</a> ·
+  <a href="README_zh-TW.md">繁體中文</a> ·
+  <strong>日本語</strong>
+</p>
 
 PanthX は、多数の同時接続を想定した Web サーバーです。基本設定は JSON で記述し、独自のリクエスト処理が必要な場合は Lua で拡張します。
 

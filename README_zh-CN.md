@@ -1,6 +1,15 @@
-# 玄豹
+<p align="center">
+  <img src="logo.png" width="180" alt="玄豹标志" />
+</p>
 
-[English](README.md) · **简体中文** · [繁體中文](README_zh-TW.md) · [日本語](README_ja-JP.md)
+<h1 align="center">玄豹</h1>
+
+<p align="center">
+  <a href="README.md">English</a> ·
+  <strong>简体中文</strong> ·
+  <a href="README_zh-TW.md">繁體中文</a> ·
+  <a href="README_ja-JP.md">日本語</a>
+</p>
 
 玄豹(PanthX) 是一款面向高并发场景的 Web 服务器。常规配置用 JSON 描述，需要自定义请求处理逻辑时，再用 Lua 扩展。
 
