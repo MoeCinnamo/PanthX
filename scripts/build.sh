@@ -92,7 +92,7 @@ else
     compile cmd/panthx/main.c main
 fi
 if [ "$tests" = y ]; then
-    compile tests/help_test.c cli_test
+    compile tests/help/help_test.c cli_test
 fi
 wait_batch
 

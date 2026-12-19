@@ -19,11 +19,12 @@ pkg/<library>/          第三方上游源代碼
 configs/                配置文件
 examples/               可運行示例
 scripts/tests/          黑盒測試的 shell 執行腳本
-tests/                  針對構建產物的 C 黑盒測試
-tests/fixtures/         黑盒測試輸入和預期輸出
+tests/<module>/         C 黑盒測試及模組專屬夾具
+tests/help/help_test.c  CLI 黑盒測試範例
 docs/                   按語言組織的說明文件
 ```
 
-白盒單元測試放在對應套件的 `tests/` 子目錄。黑盒測試由 `scripts/tests/`
-下的腳本啟動候選程式，再由 `tests/help_test.c` 檢查結束狀態碼、標準輸出和
-標準錯誤。Shell 腳本只能位於 `scripts/` 下。測試程式碼不得連結進生產可執行檔。
+每個 C 黑盒測試命名為 `tests/<module>/<module>_test.c`，夾具放在對應的
+`tests/<module>/fixtures/`。`scripts/tests/` 下的腳本啟動候選程式，
+例如 `tests/help/help_test.c` 會檢查 CLI 的結束狀態碼、標準輸出和標準錯誤。
+Shell 腳本只能位於 `scripts/` 下。測試程式碼不得連結進生產可執行檔。

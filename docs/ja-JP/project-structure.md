@@ -19,13 +19,15 @@ pkg/<library>/          サードパーティの上流ソース
 configs/                設定ファイル
 examples/               実行可能なサンプル
 scripts/tests/          ブラックボックステストの shell ランナー
-tests/                  ビルドした実行ファイルを検証する C のブラックボックステスト
-tests/fixtures/         ブラックボックステストの入力と期待出力
+tests/<module>/         C のブラックボックステストとモジュール固有のフィクスチャ
+tests/help/help_test.c  CLI ブラックボックステストの例
 docs/                   言語別ドキュメント
 ```
 
+C のブラックボックステストは `tests/<module>/<module>_test.c` と命名し、
+フィクスチャは各 `tests/<module>/fixtures/` に置きます。
 ホワイトボックス単体テストは各パッケージの `tests/` に置きます。
-`scripts/tests/` のランナーがビルドした実行ファイルを起動し、
-`tests/help_test.c` が終了ステータス、標準出力、標準エラー出力を検証します。
+`scripts/tests/` のランナーが実行ファイルを起動し、
+`tests/help/help_test.c` が終了ステータス、標準出力、標準エラー出力を検証します。
 シェルスクリプトは `scripts/` の下にのみ配置します。
 テストコードを本番実行ファイルにリンクしてはいけません。

@@ -1,10 +1,9 @@
 # PanthX Agent Guide
 
-> **Human-maintained file.** AI agents may edit this guide only with explicit
-> authorization in the current conversation. Once a human maintainer declares
-> it frozen, agents MUST NOT edit, reformat, regenerate, rename, replace, move,
-> or delete it, directly or through tools, scripts, or other agents. Report
-> problems in chat after it is frozen.
+> **Frozen human-maintained file.** This guide is finalized. AI agents MUST NOT
+> edit, reformat, regenerate, rename, replace, move, or delete it, directly or
+> through tools, scripts, or other agents. Report proposed changes in chat for
+> a human maintainer to apply.
 
 PanthX is a high-concurrency web server written in C. Follow Go's approach to
 simplicity, package boundaries, composition, and explicit errors. Use C and
@@ -29,8 +28,13 @@ exception. MAY indicates an option.
    summarize the affected files, functions or modules, purpose, and verification
    plan. Wait for explicit user confirmation. Read-only inspection is allowed.
    Stop and seek fresh approval if the scope changes.
-4. Propose or create a dedicated branch before editing. Honor the user's branch
-   name. Preserve existing work, including untracked files. Never discard user
+4. Propose or create a dedicated branch before editing. Branch names MUST
+   identify the change type and affected project area. Use
+   `docs(<area>)/<description>` for documentation, `fix(bug)/<description>` for
+   bug fixes, `feature(<area>)/<description>` for new features, and
+   `fix(<area>)/<description>` for other issue fixes. Do not use tool or agent
+   prefixes such as `codex/` or `claude/`. Honor the user's branch name.
+   Preserve existing work, including untracked files. Never discard user
    changes to roll back agent work. Use isolated commits for recovery.
 
 Apply these four rules even when the skill is unavailable:
@@ -53,10 +57,12 @@ dependency graph acyclic. Name modules for what they do, not `utils` or
 The evolving directory map and module placement are documented under
 `docs/<locale>/`; see [docs/README.md](docs/README.md). Do not maintain a
 project tree in this guide. Put white-box unit tests in the owning package's
-`tests/` directory. Keep black-box test fixtures in the root `tests/`
-directory and their shell runners under `scripts/tests/`. Shell scripts MUST
-only be stored under `scripts/`. Never link test code into the production
-executable.
+`tests/` directory. Organize black-box tests by module under the root
+`tests/` directory. Name each C test `tests/<module>/<module>_test.c` and keep
+its fixtures under `tests/<module>/fixtures/`, for example
+`tests/help/help_test.c`. Keep shell runners under `scripts/tests/`. Shell
+scripts MUST only be stored under `scripts/`. Never link test code into the
+production executable.
 
 - Keep `main.c` thin. Put all application-only implementations and private
   headers under `internal/`. Keep protocol logic separate from system I/O.

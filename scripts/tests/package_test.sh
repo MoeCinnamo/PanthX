@@ -9,7 +9,7 @@ fail() {
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' 0
-cp tests/fixtures/package/input.txt "$tmp/input"
+cp tests/package/fixtures/input.txt "$tmp/input"
 printf '%s\n' \
     '#!/bin/sh' \
     'set -eu' \
