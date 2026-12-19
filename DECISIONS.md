@@ -60,7 +60,7 @@ Describe how to move from the current approach to the new one.
 
 | ADR | Date | Title | Status |
 | --- | --- | --- | --- |
-| [007](#adr-007-store-black-box-fixtures-separately-from-test-runners) | 2026-12-19 | Store black-box fixtures separately from test runners | Accepted |
+| [007](#adr-007-organize-black-box-tests-and-fixtures-by-module) | 2026-12-19 | Organize black-box tests and fixtures by module | Accepted |
 | [006](#adr-006-organize-human-readable-documents-by-locale) | 2026-12-19 | Organize human-readable documents by locale | Accepted |
 | [005](#adr-005-use-package-scoped-configuration-keys-and-package-help) | 2026-12-19 | Use package-scoped configuration keys and package help | Accepted |
 | [004](#adr-004-configure-and-gate-builds-with-ash-compatible-scripts) | 2026-12-19 | Configure and gate builds with ash-compatible scripts | Accepted |
@@ -68,7 +68,7 @@ Describe how to move from the current approach to the new one.
 | [002](#adr-002-organize-the-c-server-around-go-style-package-boundaries) | 2026-12-19 | Organize the C server around Go-style package boundaries | Accepted |
 | [001](#adr-001-record-architecture-decisions-as-adrs) | 2026-12-19 | Record architecture decisions as ADRs | Accepted |
 
-## ADR-007: Store black-box fixtures separately from test runners
+## ADR-007: Organize black-box tests and fixtures by module
 
 **Status**: Accepted
 
@@ -76,41 +76,41 @@ Describe how to move from the current approach to the new one.
 
 **Context**
 
-The root `tests/` directory contained only shell runners, leaving no stable
-place for black-box inputs and expected outputs. Shell files are project
-scripts and must remain under `scripts/`, while tests should use checked-in
-fixtures where those make inputs and expectations explicit.
+Black-box tests need source code that drives the built executable as well as
+reviewable inputs and expected outputs. Tests should be grouped by module,
+while shell files are project scripts and must remain under `scripts/`.
 
 **Decision**
 
-Keep black-box C tests in the root `tests/` directory and their inputs and
-expected outputs in `tests/fixtures/`. Build each test separately from the
-server. For CLI tests, the shell runner launches the packaged candidate and
-captures its exit status, stdout, and stderr. The C test checks those results
-without calling server internals. Keep all shell scripts under `scripts/` and
-invoke runners in `scripts/tests/` through `scripts/tests.sh`. White-box tests
-stay in the owning package's `tests/` directory.
+Group black-box C tests and their fixtures by module. Name each test
+`tests/<module>/<module>_test.c` and put its fixtures in
+`tests/<module>/fixtures/`, as with `tests/help/help_test.c`. Build each test
+separately from the server. For CLI tests, the runner in `scripts/tests/`
+launches the packaged candidate and captures its exit status, stdout, and
+stderr. The C test checks those results without calling server internals.
+Keep all shell scripts under `scripts/`. White-box tests stay in the owning
+package's `tests/` directory.
 
 **Alternatives**
 
 | Option | Benefits | Drawbacks | Reason for rejection |
 | --- | --- | --- | --- |
+| Keep tests in one flat root directory | Simple paths | Mixes modules and their test data | Module boundaries should be visible in the tree |
 | Keep shell runners in root `tests/` | Conventional test directory | Scatters shell scripts across the tree | Shell scripts belong under `scripts/` |
-| Generate all inputs inside runners | Fewer checked-in files | Hides test cases in shell code and makes them harder to inspect or reuse | Fixtures should be real, reviewable test data |
 
 **Consequences**
 
-- Benefits: Black-box test inputs and expected outputs are visible as data, and
-  shell-script locations are predictable.
-- Costs: Test runners must resolve the repository root before reading fixtures.
+- Benefits: Test ownership and fixtures are visible by module, and shell-script
+  locations are predictable.
+- Costs: Test runners and build configuration must use module-specific paths.
 - Risks: A moved runner can calculate the wrong root. Exercise the complete test
   entry point and verify fixture paths after moves.
 
 **Migration path**
 
-Move the existing black-box shell runners from `tests/` to `scripts/tests/`,
-move reusable test data into `tests/fixtures/`, and update the central test
-entry point and localized project-structure documents. No production code
+Place black-box C sources and reusable fixtures under module directories in
+`tests/`, keep shell runners under `scripts/tests/`, and update the build
+source paths and localized project-structure documents. No production code
 changes are required.
 
 **References**

@@ -57,11 +57,11 @@ int main(int argc, char *argv[])
         fprintf(stderr, "[ERROR] Unexpected CLI exit status: %s\n", argv[3]);
         return EXIT_FAILURE;
     }
-    if (!matches(argv[4], enabled && help ? "tests/fixtures/help/expected-output.txt" : NULL)) {
+    if (!matches(argv[4], enabled && help ? "tests/help/fixtures/expected-output.txt" : NULL)) {
         fprintf(stderr, "[ERROR] Unexpected CLI stdout.\n");
         return EXIT_FAILURE;
     }
-    if (!matches(argv[5], enabled && !help ? "tests/fixtures/help/invalid-arguments.txt" : NULL)) {
+    if (!matches(argv[5], enabled && !help ? "tests/help/fixtures/invalid-arguments.txt" : NULL)) {
         fprintf(stderr, "[ERROR] Unexpected CLI stderr.\n");
         return EXIT_FAILURE;
     }

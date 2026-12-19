@@ -53,10 +53,12 @@ dependency graph acyclic. Name modules for what they do, not `utils` or
 The evolving directory map and module placement are documented under
 `docs/<locale>/`; see [docs/README.md](docs/README.md). Do not maintain a
 project tree in this guide. Put white-box unit tests in the owning package's
-`tests/` directory. Keep black-box test fixtures in the root `tests/`
-directory and their shell runners under `scripts/tests/`. Shell scripts MUST
-only be stored under `scripts/`. Never link test code into the production
-executable.
+`tests/` directory. Organize black-box tests by module under the root
+`tests/` directory. Name each C test `tests/<module>/<module>_test.c` and keep
+its fixtures under `tests/<module>/fixtures/`, for example
+`tests/help/help_test.c`. Keep shell runners under `scripts/tests/`. Shell
+scripts MUST only be stored under `scripts/`. Never link test code into the
+production executable.
 
 - Keep `main.c` thin. Put all application-only implementations and private
   headers under `internal/`. Keep protocol logic separate from system I/O.
