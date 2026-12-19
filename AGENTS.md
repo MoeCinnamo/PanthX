@@ -51,6 +51,7 @@ dependency graph acyclic. Name modules for what they do, not `utils` or
 
 ```text
 cmd/panthx/main.c       Process entry point and wiring only
+internal/app/           Command-line modules and help
 internal/config/        JSON parsing and validation
 internal/server/        Startup, shutdown, and request coordination
 internal/http/          HTTP protocol handling
@@ -62,13 +63,14 @@ internal/platform/      Platform-specific adapters
 pkg/lua/                Upstream Lua source, if vendored
 configs/                Configuration files
 examples/               Runnable usage examples
-tests/                  Integration and end-to-end tests
+tests/                  Black-box, integration, and end-to-end tests
 docs/                   Supporting documentation
 ```
 
-This is a layout guide, not a list of implemented features. Keep unit tests
-beside their module, for example `internal/config/config.c`, `config.h`,
-`config_test.c`, and `testdata/`. Exclude test sources from production builds.
+This is a layout guide, not a list of implemented features. Put white-box
+unit tests in the owning package's `tests/` directory, for example
+`internal/app/tests/help_test.c`. Put black-box tests in the root `tests/`
+directory. Never link test code into the production executable.
 
 - Keep `main.c` thin. Put all application-only implementations and private
   headers under `internal/`. Keep protocol logic separate from system I/O.
@@ -106,11 +108,12 @@ C does not enforce Go's `internal/` import rule. Apply all three controls:
    (CMake `PRIVATE`, never `PUBLIC` or `INTERFACE`). Do not install private
    headers, publish internal link targets, or export internal symbols as public
    ABI. External consumers MUST NOT include or link internal modules directly.
-3. **Names:** Prefix shared functions, types, variables, macros, and constants
-   with project and module names. Use `panthx_internal_config_load` for internal
-   interfaces, `panthx_server_start` for a public API, and uppercase prefixes
-   for macros. Avoid generic global names and reserved identifiers such as
-   `__name` and `_Name`. A prefix alone does not hide a symbol.
+3. **Names:** Use a lowercase package name, then a module whose first
+   letter indicates visibility: `app_script` within the package, `app_Script`
+   across packages. Append a lowerCamelCase member after an underscore, as
+   in `app_script_parseArgs` or `app_Script_example`. Use uppercase namespaced
+   macros and constants. Avoid reserved identifiers such as `__name` and
+   `_Name`. Capitalization does not grant public ABI access or replace `static`.
 
 ## 3. Errors, ownership, and concurrency
 
@@ -155,7 +158,11 @@ even if a particular libc version happens to provide an extension.
 - Prefer `-D_POSIX_C_SOURCE=200809L` where applicable. Use feature-test macros
   such as `_XOPEN_SOURCE` and build-time capability checks. Do not branch on
   `__GLIBC__` or depend on glibc symbol versions.
-- Use one build system. Update its targets when adding sources or headers.
+- Use `#!/bin/sh` scripts compatible with BusyBox ash and MSYS2 on Windows.
+  Use `scripts/make.sh` to generate the untracked root `config.mak` and
+  `scripts/build.sh` to compile without Make. Update its source list when
+  adding modules. Run `scripts/tests.sh` by default and fail the build on
+  test failure. Only an explicit `--no-tests` may bypass the gate.
   Prefer libc and explicitly declare every external dependency. Enable
   `-Wall -Wextra -Wpedantic` and aim for zero warnings.
 - Match the deployment toolchain in development and CI. Build and test with
@@ -173,14 +180,14 @@ even if a particular libc version happens to provide an extension.
 
 ```c
 // 从 path 读取 JSON 配置并写入调用方持有的 cfg, 失败时保留原配置.
-// 成功返回 0, 读取失败返回 PANTHX_INTERNAL_CONFIG_IO, 格式错误返回 PANTHX_INTERNAL_CONFIG_INVALID.
-int panthx_internal_config_load(panthx_internal_config *cfg, const char *path);
+// 成功返回 0, 读取失败返回 CONFIG_JSON_IO, 格式错误返回 CONFIG_JSON_INVALID.
+int config_Json_load(config_Json *cfg, const char *path);
 ```
 
 - Write developer and operator logs in English. Start each message with
   `[ERROR] `, `[WARN] `, or `[INFO] `, including exactly one trailing space.
-- Write interactive prompts, TUI messages, and user-facing errors in Chinese
-  or the active locale. Choose the language by audience, not output stream.
+- Write command help and build configuration prompts (TUI and console) in
+  English. Use Chinese or the active locale for other interactive messages.
 
 ## 6. Decisions, verification, and commits
 

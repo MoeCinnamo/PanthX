@@ -60,9 +60,64 @@ Describe how to move from the current approach to the new one.
 
 | ADR | Date | Title | Status |
 | --- | --- | --- | --- |
+| [004](#adr-004-configure-and-gate-builds-with-ash-compatible-scripts) | 2026-12-19 | Configure and gate builds with ash-compatible scripts | Accepted |
 | [003](#adr-003-keep-vendored-source-in-pkg) | 2026-12-19 | Keep vendored source in pkg | Accepted |
 | [002](#adr-002-organize-the-c-server-around-go-style-package-boundaries) | 2026-12-19 | Organize the C server around Go-style package boundaries | Accepted |
 | [001](#adr-001-record-architecture-decisions-as-adrs) | 2026-12-19 | Record architecture decisions as ADRs | Accepted |
+
+## ADR-004: Configure and gate builds with ash-compatible scripts
+
+**Status**: Accepted
+
+**Date**: 2026-12-19
+
+**Context**
+
+Help must be removable from the executable. Developers need an interactive
+configuration screen and automation on BusyBox ash and on Windows with MSYS2.
+
+**Decision**
+
+Use `#!/bin/sh` with LF endings, without Make. Run `scripts/make.sh` to
+generate an untracked root `config.mak`. The English TUI and `--console`
+write the same data. Use `--console --enable app_Help` for the default or
+`--console --disable app_Help` to omit the help implementation and strings.
+Read the configuration as data, never as executable shell input.
+
+With help enabled, no arguments, `help`, `-h`, and `--help` print the same
+English command list. A disabled build neither compiles nor links the help
+module. Until another command is implemented it exits unsuccessfully without
+printing usage. Switching configurations always uses fresh object files.
+
+Run `scripts/build.sh` with all available processors or `-j N` to cap
+parallel compilation. Run `scripts/tests.sh` before publishing the candidate
+unless the caller explicitly passes `--no-tests`. A failing test fails the
+build and leaves the previous executable intact. Keep test binaries out of
+the production link.
+
+**Alternatives**
+
+| Option | Benefits | Drawbacks | Reason for rejection |
+| --- | --- | --- | --- |
+| Make and a generated makefile | Dependency tracking | Requires Make | The build must run with ash and a compiler |
+| Hide help at runtime | A single binary | Retains help data | Does not remove the module |
+
+**Consequences**
+
+- Benefits: CI and the terminal use the same switches and test policy.
+- Costs: Each checkout needs an explicit configuration step.
+- Risks: An untested build can regress. Make the bypass explicit in build output.
+
+**Migration path**
+
+For a fresh checkout, run `scripts/make.sh --console --enable app_Help`
+before the first build. No existing build files need conversion.
+
+**References**
+
+- PR: None.
+- Issue: None.
+- Affected documents: [AGENTS.md](AGENTS.md), [ADR-002](#adr-002-organize-the-c-server-around-go-style-package-boundaries).
 
 ## ADR-003: Keep vendored source in pkg
 
@@ -134,14 +189,18 @@ prevent other targets from using private interfaces.
 **Decision**
 
 Wire dependencies and start the server in `cmd/panthx/main.c`. Group each
-module's implementation, private headers, and unit tests in
-`internal/<module>/`. Keep dependencies acyclic. Pass dependencies through
+package's implementation and private headers in `internal/<package>/`.
+Keep white-box tests in that package's `tests/` subdirectory and black-box
+tests in the root `tests/`. Keep dependencies acyclic. Pass dependencies through
 small interfaces and make error returns and resource ownership explicit.
 
-Use `static` for file-local helpers and data. Prefix internal interfaces shared
-across files with `panthx_internal_<module>_` and declare them only in private
-headers. Build targets must not expose internal include paths or symbols to
-external consumers.
+Use `static` for file-local helpers and data. The original
+`panthx_internal_<module>_` prefix is replaced by a package and a
+case-sensitive module name. Use `app_script` within a package and
+`app_Script` across packages, with lowerCamelCase members such as
+`app_Script_parseArgs`. Declare internal interfaces only in private headers.
+Build targets must not expose internal include paths or symbols to external
+consumers.
 
 **Alternatives**
 
