@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README_zh-CN.md) · [繁體中文](README_zh-TW.md) · [日本語](README_ja-JP.md)
 
-PanthX (玄豹) is a web server designed for high concurrency. It uses JSON for routine configuration and Lua for custom request handling.
+PanthX is a web server designed for high concurrency. It uses JSON for routine configuration and Lua for custom request handling.
 
 > **Project status: early design.** The server is not yet runnable. The configuration format and Lua API are still being defined.
 
