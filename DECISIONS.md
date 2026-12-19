@@ -84,10 +84,16 @@ write the same data. Use `--console --enable app_Help` for the default or
 `--console --disable app_Help` to omit the help implementation and strings.
 Read the configuration as data, never as executable shell input.
 
+With help enabled, no arguments, `help`, `-h`, and `--help` print the same
+English command list. A disabled build neither compiles nor links the help
+module. Until another command is implemented it exits unsuccessfully without
+printing usage. Switching configurations always uses fresh object files.
+
 Run `scripts/build.sh` with all available processors or `-j N` to cap
 parallel compilation. Run `scripts/tests.sh` before publishing the candidate
 unless the caller explicitly passes `--no-tests`. A failing test fails the
-build. Keep test binaries out of the production link.
+build and leaves the previous executable intact. Keep test binaries out of
+the production link.
 
 **Alternatives**
 
