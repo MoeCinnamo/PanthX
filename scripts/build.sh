@@ -224,6 +224,8 @@ if [ "$coverage" = y ]; then coverage_flag=--coverage; fi
 compile internal/api/api.c api
 compile internal/config/config.c config
 compile internal/http/http.c http
+compile internal/server/connection.c connection
+compile internal/server/listener.c listener
 compile internal/server/server.c server
 compile internal/platform/linux/event.c event
 compile internal/platform/linux/socket.c socket
@@ -308,14 +310,16 @@ link_objects() {
     shift
     if [ "$context_arch" = x86 ]; then
         "$cc" $target_flags ${coverage_flag-} "$@" \
-            "$work/api.o" "$work/config.o" "$work/http.o" "$work/server.o" \
+            "$work/api.o" "$work/config.o" "$work/http.o" \
+            "$work/connection.o" "$work/listener.o" "$work/server.o" \
             "$work/event.o" "$work/socket.o" "$work/coroutine.o" \
             "$work/aco.o" "$work/acosw.o" "$work/llhttp_api.o" \
             "$work/llhttp_http.o" "$work/llhttp.o" "$work/yyjson.o" \
             -o "$output"
     else
         "$cc" $target_flags ${coverage_flag-} "$@" \
-            "$work/api.o" "$work/config.o" "$work/http.o" "$work/server.o" \
+            "$work/api.o" "$work/config.o" "$work/http.o" \
+            "$work/connection.o" "$work/listener.o" "$work/server.o" \
             "$work/event.o" "$work/socket.o" "$work/coroutine.o" \
             "$work/libucontext_getcontext.o" "$work/libucontext_setcontext.o" \
             "$work/libucontext_swapcontext.o" "$work/libucontext_makecontext.o" \
@@ -376,13 +380,15 @@ case $kind in
         command -v "$ar_program" >/dev/null 2>&1 || fail "Archiver not found: $ar_program"
         if [ "$context_arch" = x86 ]; then
             "$ar_program" rcs "$work/libpanthx.a" \
-                "$work/api.o" "$work/config.o" "$work/http.o" "$work/server.o" \
+                "$work/api.o" "$work/config.o" "$work/http.o" \
+                "$work/connection.o" "$work/listener.o" "$work/server.o" \
                 "$work/event.o" "$work/socket.o" "$work/coroutine.o" \
                 "$work/aco.o" "$work/acosw.o" "$work/llhttp_api.o" \
                 "$work/llhttp_http.o" "$work/llhttp.o" "$work/yyjson.o"
         else
             "$ar_program" rcs "$work/libpanthx.a" \
-                "$work/api.o" "$work/config.o" "$work/http.o" "$work/server.o" \
+                "$work/api.o" "$work/config.o" "$work/http.o" \
+                "$work/connection.o" "$work/listener.o" "$work/server.o" \
                 "$work/event.o" "$work/socket.o" "$work/coroutine.o" \
                 "$work/libucontext_getcontext.o" "$work/libucontext_setcontext.o" \
                 "$work/libucontext_swapcontext.o" "$work/libucontext_makecontext.o" \
@@ -414,6 +420,8 @@ if [ "$coverage" = y ]; then
         gcov_one api internal/api/api.c
         gcov_one config internal/config/config.c
         gcov_one http internal/http/http.c
+        gcov_one connection internal/server/connection.c
+        gcov_one listener internal/server/listener.c
         gcov_one server internal/server/server.c
         gcov_one event internal/platform/linux/event.c
         gcov_one socket internal/platform/linux/socket.c
