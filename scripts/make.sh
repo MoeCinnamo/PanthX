@@ -620,9 +620,13 @@ draw_tui() {
         menu_start=5
     fi
     size=$(menu_size)
-    available=$((rows - menu_start - 1))
+    gap_index=2
+    if [ "$screen" != main ]; then
+        gap_index=$((size - 1))
+    fi
+    available=$((rows - menu_start - 2))
     if [ "$available" -lt 1 ]; then
-        menu_start=$((rows - 2))
+        menu_start=$((rows - 3))
         available=1
     fi
     offset=0
@@ -636,9 +640,27 @@ draw_tui() {
     [ "$stop" -le "$size" ] || stop=$size
     label_width=$((columns - 9))
     [ "$label_width" -ge 1 ] || label_width=1
+    submenu_label_width=0
+    i=0
+    while [ "$i" -lt "$size" ]; do
+        if menu_has_submenu "$i"; then
+            label=$(menu_label "$i")
+            label_length=${#label}
+            [ "$label_length" -le "$label_width" ] ||
+                label_length=$label_width
+            if [ "$label_length" -gt "$submenu_label_width" ]; then
+                submenu_label_width=$label_length
+            fi
+        fi
+        i=$((i + 1))
+    done
+    submenu_arrow_column=$((submenu_label_width + 8))
     i=$offset
     row=$menu_start
     while [ "$i" -lt "$stop" ]; do
+        if [ "$i" -eq "$gap_index" ]; then
+            row=$((row + 1))
+        fi
         label=$(menu_label "$i")
         if [ "$i" -eq "$focus" ]; then
             printf '\033[%s;1H\033[48;2;26;43;54m\033[38;2;226;241;248m\033[2K  > %-*.*s    ' \
@@ -648,16 +670,12 @@ draw_tui() {
                 "$row" "$label_width" "$label_width" "$label"
         fi
         if menu_has_submenu "$i"; then
-            label_length=${#label}
-            [ "$label_length" -le "$label_width" ] ||
-                label_length=$label_width
-            arrow_column=$((label_length + 8))
             if [ "$i" -eq "$focus" ]; then
                 printf '\033[%s;%sH\033[48;2;26;43;54m\033[38;2;226;241;248m>' \
-                    "$row" "$arrow_column"
+                    "$row" "$submenu_arrow_column"
             else
                 printf '\033[%s;%sH\033[48;2;11;14;17m\033[38;2;226;241;248m>' \
-                    "$row" "$arrow_column"
+                    "$row" "$submenu_arrow_column"
             fi
         fi
         i=$((i + 1))
@@ -667,7 +685,7 @@ draw_tui() {
     center_hint='Space/Enter: select'
     right_hint='q: back/cancel'
     center_column=$(((columns - ${#center_hint}) / 2 + 1))
-    right_column=$((columns - ${#right_hint} + 1))
+    right_column=$((columns - ${#right_hint} - 1))
     left_width=$((center_column - 4))
     center_width=$((right_column - center_column - 1))
     [ "$left_width" -ge 1 ] || left_width=1

@@ -207,6 +207,13 @@ compile() {
     fi
 }
 
+compile_project() {
+    project_source=$1
+    project_object=$2
+    shift 2
+    compile "$project_source" "$project_object" -Werror "$@"
+}
+
 compile_asm() {
     source_file=$1
     object_file=$2
@@ -226,22 +233,22 @@ compile_asm() {
 coverage_flag=
 if [ "$coverage" = y ]; then coverage_flag=--coverage; fi
 
-compile internal/api/api.c api
-compile internal/config/config.c config
-compile internal/http/http.c http
-compile internal/server/connection.c connection
-compile internal/server/listener.c listener
-compile internal/server/server.c server
-compile internal/platform/linux/event.c event
-compile internal/platform/linux/socket.c socket
+compile_project internal/api/api.c api
+compile_project internal/config/config.c config
+compile_project internal/http/http.c http
+compile_project internal/server/connection.c connection
+compile_project internal/server/listener.c listener
+compile_project internal/server/server.c server
+compile_project internal/platform/linux/event.c event
+compile_project internal/platform/linux/socket.c socket
 if [ "$context_arch" = x86 ]; then
     coroutine_source=internal/runtime/coroutine_libaco.c
-    compile internal/runtime/coroutine_libaco.c coroutine -Ipkg/libaco
+    compile_project internal/runtime/coroutine_libaco.c coroutine -Ipkg/libaco
     compile pkg/libaco/aco.c aco -Ipkg/libaco
     compile_asm pkg/libaco/acosw.S acosw -Ipkg/libaco
 else
     coroutine_source=internal/runtime/coroutine_libucontext.c
-    compile internal/runtime/coroutine_libucontext.c coroutine \
+    compile_project internal/runtime/coroutine_libucontext.c coroutine \
         -Ipkg/libucontext/include \
         -Ipkg/libucontext/arch/$context_arch/include \
         -Ipkg/libucontext/arch/common/include \
@@ -291,22 +298,22 @@ build_test_server=n
 if [ "$kind" = elf ] || [ "$tests" = y ]; then
     build_test_server=y
     if [ "$help" = y ]; then
-        compile cmd/panthx/main.c main -DPANTHX_HELP_ENABLED
-        compile internal/app/app.c app -DPANTHX_HELP_ENABLED
-        compile internal/help/help.c help
+        compile_project cmd/panthx/main.c main -DPANTHX_HELP_ENABLED
+        compile_project internal/app/app.c app -DPANTHX_HELP_ENABLED
+        compile_project internal/help/help.c help
     else
-        compile cmd/panthx/main.c main
-        compile internal/app/app.c app
+        compile_project cmd/panthx/main.c main
+        compile_project internal/app/app.c app
     fi
 fi
 if [ "$tests" = y ]; then
     if [ "$help" = y ]; then
-        compile internal/help/tests/help_test.c help_unit
+        compile_project internal/help/tests/help_test.c help_unit
     fi
-    compile tests/help/help_test.c cli_test
-    compile internal/config/tests/config_test.c config_test
-    compile internal/http/tests/http_test.c http_test
-    compile tests/http/http_test.c http_blackbox_test
+    compile_project tests/help/help_test.c cli_test
+    compile_project internal/config/tests/config_test.c config_test
+    compile_project internal/http/tests/http_test.c http_test
+    compile_project tests/http/http_test.c http_blackbox_test
 fi
 wait_batch
 
