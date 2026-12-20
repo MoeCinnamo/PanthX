@@ -608,29 +608,41 @@ draw_tui() {
     fi
     stop=$((offset + available))
     [ "$stop" -le "$size" ] || stop=$size
-    label_width=$((columns - 6))
+    label_width=$((columns - 9))
     [ "$label_width" -ge 1 ] || label_width=1
     i=$offset
     row=$menu_start
     while [ "$i" -lt "$stop" ]; do
         label=$(menu_label "$i")
         if [ "$i" -eq "$focus" ]; then
-            printf '\033[%s;1H\033[2K  > \033[7m %-*.*s \033[0m' \
+            printf '\033[%s;1H\033[2K  > \033[7m %-*.*s    \033[0m' \
                 "$row" "$label_width" "$label_width" "$label"
         else
             printf '\033[%s;1H\033[2K     %-*.*s' \
                 "$row" "$label_width" "$label_width" "$label"
         fi
         if menu_has_submenu "$i"; then
-            printf '\033[%s;%sH>' "$row" "$columns"
+            label_length=${#label}
+            [ "$label_length" -le "$label_width" ] ||
+                label_length=$label_width
+            arrow_column=$((label_length + 8))
+            printf '\033[%s;%sH>' "$row" "$arrow_column"
         fi
         i=$((i + 1))
         row=$((row + 1))
     done
-    footer='  Up/Down: move   Space/Enter: select   q: back/cancel'
-    footer_width=$((columns - 1))
-    [ "$footer_width" -ge 1 ] || footer_width=1
-    printf '\033[%s;1H\033[2K%-*.*s' "$rows" "$footer_width" "$footer_width" "$footer"
+    left_hint='Up/Down: move'
+    center_hint='Space/Enter: select'
+    right_hint='q: back/cancel'
+    center_column=$(((columns - ${#center_hint}) / 2 + 1))
+    right_column=$((columns - ${#right_hint} + 1))
+    left_width=$((center_column - 4))
+    center_width=$((right_column - center_column - 1))
+    [ "$left_width" -ge 1 ] || left_width=1
+    [ "$center_width" -ge 1 ] || center_width=1
+    printf '\033[%s;1H\033[2K  %-.*s' "$rows" "$left_width" "$left_hint"
+    printf '\033[%s;%sH%.*s' "$rows" "$center_column" "$center_width" "$center_hint"
+    printf '\033[%s;%sH%s' "$rows" "$right_column" "$right_hint"
 }
 
 tui_compiler_path() {

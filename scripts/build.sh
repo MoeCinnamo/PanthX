@@ -49,6 +49,11 @@ esac
 [ "$coverage" = n ] || [ "$tests" = y ] ||
     fail 'Coverage requires tests; remove --no-tests.'
 
+if [ ! -f config.mak ] ||
+    ! sh scripts/make.sh --get build_SystemCompiler >/dev/null 2>&1; then
+    fail 'Missing or invalid config.mak; run scripts/make.sh to configure the build.'
+fi
+
 case $(uname -s) in
     Linux) ;;
     *) fail 'This build phase supports Linux only; macOS and Windows are deferred.' ;;

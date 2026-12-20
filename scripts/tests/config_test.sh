@@ -35,6 +35,22 @@ sh scripts/make.sh --reset >/dev/null
 [ "$(sh scripts/make.sh --get build_CompressionUltraBrute)" = n ] || fail 'Ultra-Brute must default to disabled.'
 [ "$(sh scripts/make.sh --get build_GeneralStripMode)" = none ] || fail 'Symbols must be kept by default.'
 
+check_build_config_error() {
+    status=0
+    sh scripts/build.sh --no-tests > "$tmp/build-config-error" 2>&1 || status=$?
+    [ "$status" -ne 0 ] || fail "The build accepted $1."
+    grep -F 'run scripts/make.sh to configure the build.' "$tmp/build-config-error" >/dev/null ||
+        fail "The build did not explain how to configure $1."
+}
+
+mv config.mak "$tmp/valid-config.mak"
+check_build_config_error 'a missing configuration'
+mv "$tmp/valid-config.mak" config.mak
+
+cp tests/config/fixtures/wrong-prefix.mak config.mak
+check_build_config_error 'an invalid configuration'
+sh scripts/make.sh --reset >/dev/null
+
 test_compiler=$(command -v gcc || command -v cc || command -v sed)
 status=0
 printf '1\n1\n' | sh scripts/make.sh --console > "$tmp/system-menu" 2>&1 || status=$?
