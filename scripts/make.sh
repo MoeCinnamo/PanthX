@@ -553,16 +553,39 @@ menu_has_submenu() {
     esac
 }
 
+draw_tui_rule() {
+    rule_row=$1
+    rule_style=$2
+    rule_column=0
+    case $rule_style in
+        overline)
+            printf '\033[%s;1H\033[48;2;11;14;17m\033[38;2;36;50;64m\033[53m%*s\033[55m' \
+                "$rule_row" "$columns" ''
+            ;;
+        underline)
+            printf '\033[%s;1H\033[48;2;11;14;17m\033[38;2;36;50;64m' "$rule_row"
+            while [ "$rule_column" -lt "$columns" ]; do
+                printf '_'
+                rule_column=$((rule_column + 1))
+            done
+            ;;
+    esac
+}
+
 draw_tui_header() {
     columns=$(terminal_columns)
     path=$(screen_path)
     title='PanthX Build Configuration'
-    path_width=$((columns - ${#title} - 1))
+    title_column=$((columns - ${#title} - 1))
+    path_width=$((title_column - 3))
     [ "$path_width" -ge 0 ] || path_width=0
-    printf '\033[H\033[2J\033[1;1H\033[2K%.*s' "$path_width" "$path"
-    if [ "$columns" -ge "${#title}" ]; then
-        title_column=$((columns - ${#title} + 1))
-        printf '\033[1;%sH%s' "$title_column" "$title"
+    printf '\033[48;2;11;14;17m\033[H\033[2J\033[1;1H\033[48;2;18;25;32m%*s' \
+        "$columns" ''
+    printf '\033[1;3H\033[38;2;158;180;200m%.*s' \
+        "$path_width" "$path"
+    draw_tui_rule 2 overline
+    if [ "$columns" -ge "$((${#title} + 4))" ]; then
+        printf '\033[1;%sH\033[38;2;120;220;232m%s' "$title_column" "$title"
     fi
 }
 
@@ -570,7 +593,7 @@ draw_tui() {
     draw_tui_header
     columns=$(terminal_columns)
     rows=$(terminal_rows)
-    menu_start=3
+    menu_start=4
     message=
     second_message=
     case $screen in
@@ -588,15 +611,18 @@ draw_tui() {
     if [ -n "$message" ]; then
         message_width=$((columns - 2))
         [ "$message_width" -ge 1 ] || message_width=1
-        printf '\033[2;1H\033[2K  %.*s' "$message_width" "$message"
+        printf '\033[3;1H\033[48;2;11;14;17m\033[38;2;226;241;248m\033[2K  %.*s' \
+            "$message_width" "$message"
     fi
     if [ -n "$second_message" ]; then
-        printf '\033[3;1H\033[2K  %s' "$second_message"
+        printf '\033[4;1H\033[48;2;11;14;17m\033[38;2;226;241;248m\033[2K  %s' \
+            "$second_message"
+        menu_start=5
     fi
     size=$(menu_size)
-    available=$((rows - menu_start))
+    available=$((rows - menu_start - 1))
     if [ "$available" -lt 1 ]; then
-        menu_start=$((rows - 1))
+        menu_start=$((rows - 2))
         available=1
     fi
     offset=0
@@ -615,10 +641,10 @@ draw_tui() {
     while [ "$i" -lt "$stop" ]; do
         label=$(menu_label "$i")
         if [ "$i" -eq "$focus" ]; then
-            printf '\033[%s;1H\033[2K  > \033[7m %-*.*s    \033[0m' \
+            printf '\033[%s;1H\033[48;2;26;43;54m\033[38;2;226;241;248m\033[2K  > %-*.*s    ' \
                 "$row" "$label_width" "$label_width" "$label"
         else
-            printf '\033[%s;1H\033[2K     %-*.*s' \
+            printf '\033[%s;1H\033[48;2;11;14;17m\033[38;2;226;241;248m\033[2K     %-*.*s' \
                 "$row" "$label_width" "$label_width" "$label"
         fi
         if menu_has_submenu "$i"; then
@@ -627,9 +653,11 @@ draw_tui() {
                 label_length=$label_width
             arrow_column=$((label_length + 8))
             if [ "$i" -eq "$focus" ]; then
-                printf '\033[%s;%sH\033[7m>\033[0m' "$row" "$arrow_column"
+                printf '\033[%s;%sH\033[48;2;26;43;54m\033[38;2;226;241;248m>' \
+                    "$row" "$arrow_column"
             else
-                printf '\033[%s;%sH>' "$row" "$arrow_column"
+                printf '\033[%s;%sH\033[48;2;11;14;17m\033[38;2;226;241;248m>' \
+                    "$row" "$arrow_column"
             fi
         fi
         i=$((i + 1))
@@ -644,16 +672,21 @@ draw_tui() {
     center_width=$((right_column - center_column - 1))
     [ "$left_width" -ge 1 ] || left_width=1
     [ "$center_width" -ge 1 ] || center_width=1
-    printf '\033[%s;1H\033[2K  %-.*s' "$rows" "$left_width" "$left_hint"
-    printf '\033[%s;%sH%.*s' "$rows" "$center_column" "$center_width" "$center_hint"
-    printf '\033[%s;%sH%s' "$rows" "$right_column" "$right_hint"
+    footer_line=$((rows - 1))
+    draw_tui_rule "$footer_line" underline
+    printf '\033[%s;1H\033[48;2;18;25;32m\033[38;2;82;98;115m\033[2K  %-.*s' \
+        "$rows" "$left_width" "$left_hint"
+    printf '\033[%s;%sH\033[38;2;82;98;115m%.*s' \
+        "$rows" "$center_column" "$center_width" "$center_hint"
+    printf '\033[%s;%sH\033[38;2;82;98;115m%s' \
+        "$rows" "$right_column" "$right_hint"
 }
 
 tui_compiler_path() {
     selected=n
     stty "$saved"
     draw_tui_header
-    printf '\033[3;1H\033[2K  Compiler path (absolute or relative to repository root): '
+    printf '\033[3;1H\033[48;2;11;14;17m\033[38;2;226;241;248m\033[2K  Compiler path (absolute or relative to repository root): '
     IFS= read -r answer || answer=
     if [ -n "$answer" ]; then
         if compiler_path_is_executable "$answer"; then
