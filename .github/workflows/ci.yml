@@ -1,0 +1,51 @@
+name: Linux CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-musl:
+    name: Linux x86_64 with musl
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository and submodules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: pkg/llhttp/package-lock.json
+
+      - name: Install musl toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes musl-tools
+
+      - name: Install llhttp generator dependencies
+        working-directory: pkg/llhttp
+        run: npm ci --ignore-scripts
+
+      - name: Configure build
+        run: sh scripts/make.sh --reset
+
+      - name: Build and run tests
+        run: CC=musl-gcc sh scripts/build.sh -j 2 --coverage
+
+      - name: Upload manually requested build artifact
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: panthx-linux-x86_64-musl
+          path: build/panthx.elf
+          if-no-files-found: error
+          retention-days: 7
