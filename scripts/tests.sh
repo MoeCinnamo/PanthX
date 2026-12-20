@@ -2,12 +2,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-# When run directly, build the configured candidate instead of testing an old artifact.
-if [ "$#" -eq 0 ]; then
-    exec sh scripts/build.sh
-fi
-if [ "$#" -ne 4 ]; then
-    printf '[ERROR] Usage: scripts/tests.sh\n' >&2
+if [ "$#" -ne 7 ]; then
+    printf '[ERROR] Usage: scripts/tests.sh SERVER HELP WHITE_BOX_HELP CLI_TEST CONFIG_TEST HTTP_UNIT HTTP_TEST\n' >&2
     exit 1
 fi
 
@@ -21,3 +17,9 @@ sh scripts/tests/package_test.sh
 printf '[INFO] Packaging option tests passed.\n'
 sh scripts/tests/config_test.sh
 printf '[INFO] Build configuration tests passed.\n'
+"$5"
+printf '[INFO] JSON configuration tests passed.\n'
+"$6"
+printf '[INFO] HTTP parser tests passed.\n'
+sh scripts/tests/http_test.sh "$1" "$7"
+printf '[INFO] HTTP black-box tests passed.\n'

@@ -1,10 +1,11 @@
 PanthX - High-performance web server
 
 Usage:
-  panthx [command] [options]
+  panthx [options]
 
 Commands:
   help          Show available commands and options
 
 Options:
+  -c, --config  Load a JSON configuration file
   -h, --help    Show this help message

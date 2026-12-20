@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
+repo_root=$(pwd)
 
 fail() {
     printf '[ERROR] %s\n' "$1" >&2
@@ -15,6 +16,9 @@ usage() {
 }
 
 defaults() {
+    compiler=auto
+    architecture=x86_64
+    arm_model=armv7
     help=y
     compression=n
     compression_level=8
@@ -23,9 +27,67 @@ defaults() {
     strip_mode=none
 }
 
+compiler_add() {
+    candidate=$1
+    [ -f "$candidate" ] && [ -x "$candidate" ] || return 0
+    case "
+$compiler_list
+" in
+        *"
+$candidate
+"*) return 0 ;;
+    esac
+    if [ -n "$compiler_list" ]; then
+        compiler_list="$compiler_list
+$candidate"
+    else
+        compiler_list=$candidate
+    fi
+}
+
+scan_compilers() {
+    compiler_list=
+    old_ifs=$IFS
+    IFS=:
+    for directory in ${PATH-}; do
+        [ -n "$directory" ] || directory=.
+        case $directory in
+            /*) ;;
+            *) directory="$repo_root/$directory" ;;
+        esac
+        [ -d "$directory" ] || continue
+        for candidate in "$directory"/*; do
+            name=${candidate##*/}
+            case $name in
+                cc|c99|gcc|gcc-[0-9]*|musl-gcc|musl-gcc-[0-9]*|\
+                clang|clang-[0-9]*|*-gcc|*-gcc-[0-9]*|*-clang|*-clang-[0-9]*)
+                    compiler_add "$candidate"
+                    ;;
+            esac
+        done
+    done
+    IFS=$old_ifs
+    compiler_count=$(printf '%s\n' "$compiler_list" | awk 'NF { count++ } END { print count + 0 }')
+}
+
+compiler_at() {
+    printf '%s\n' "$compiler_list" | sed -n "${1}p"
+}
+
+compiler_path_is_executable() {
+    case $1 in
+        /*) candidate=$1 ;;
+        *) candidate="$repo_root/$1" ;;
+    esac
+    [ -f "$candidate" ] && [ -x "$candidate" ]
+}
+
 load_config() {
     defaults
     [ -f config.mak ] || return 0
+    seen_compiler=n
+    seen_architecture=n
+    seen_arm_model=n
     seen_help=n
     seen_compression=n
     seen_level=n
@@ -41,6 +103,24 @@ load_config() {
             *) fail 'Invalid config.mak entry.' ;;
         esac
         case $key:$value in
+            build_SystemCompiler:auto)
+                [ "$seen_compiler" = n ] || fail 'Duplicate build_SystemCompiler setting.'
+                seen_compiler=y; compiler=$value
+                ;;
+            build_SystemCompiler:*)
+                [ "$seen_compiler" = n ] || fail 'Duplicate build_SystemCompiler setting.'
+                [ -n "$value" ] || fail 'The build_SystemCompiler setting cannot be empty.'
+                seen_compiler=y; compiler=$value
+                ;;
+            build_Architecture:x86_64|build_Architecture:i386|build_Architecture:i486|\
+            build_Architecture:i586|build_Architecture:i686|build_Architecture:arm)
+                [ "$seen_architecture" = n ] || fail 'Duplicate build_Architecture setting.'
+                seen_architecture=y; architecture=$value
+                ;;
+            build_ArmModel:armv7|build_ArmModel:aarch64|build_ArmModel:armsf|build_ArmModel:armhf)
+                [ "$seen_arm_model" = n ] || fail 'Duplicate build_ArmModel setting.'
+                seen_arm_model=y; arm_model=$value
+                ;;
             help_Help:y|help_Help:n)
                 [ "$seen_help" = n ] || fail 'Duplicate help_Help setting.'
                 seen_help=y; help=$value
@@ -74,6 +154,9 @@ save_config() {
     tmp=$(mktemp config.mak.tmp.XXXXXX)
     trap 'rm -f "$tmp"' 0
     printf '%s\n' \
+        "build_SystemCompiler=$compiler" \
+        "build_Architecture=$architecture" \
+        "build_ArmModel=$arm_model" \
         "help_Help=$help" \
         "build_Compression=$compression" \
         "build_CompressionLevel=$compression_level" \
@@ -87,6 +170,9 @@ save_config() {
 
 get_value() {
     case $1 in
+        build_SystemCompiler) printf '%s\n' "$compiler" ;;
+        build_Architecture) printf '%s\n' "$architecture" ;;
+        build_ArmModel) printf '%s\n' "$arm_model" ;;
         help_Help) printf '%s\n' "$help" ;;
         build_Compression) printf '%s\n' "$compression" ;;
         build_CompressionLevel) printf '%s\n' "$compression_level" ;;
@@ -145,36 +231,155 @@ console_compression() {
     done
 }
 
+console_build_system() {
+    scan_compilers
+    while :; do
+        printf '\nBuild System\n'
+        printf '  Selected compiler: %s\n' "$compiler"
+        printf '  1) Auto-detect\n'
+        i=1
+        while [ "$i" -le "$compiler_count" ]; do
+            printf '  %s) %s\n' "$((i + 1))" "$(compiler_at "$i")"
+            i=$((i + 1))
+        done
+        printf '  %s) Enter compiler path\n' "$((compiler_count + 2))"
+        printf '  %s) Back\n' "$((compiler_count + 3))"
+        console_read 'Select an option: '
+        case $answer in
+            1) compiler=auto; return ;;
+            ''|*[!0-9]*) printf 'Invalid selection.\n' ;;
+            *)
+                if [ "$answer" -ge 2 ] && [ "$answer" -le $((compiler_count + 1)) ]; then
+                    compiler=$(compiler_at "$((answer - 1))")
+                    return
+                elif [ "$answer" -eq $((compiler_count + 2)) ]; then
+                    console_read 'Compiler path (absolute or relative to repository root): '
+                    if compiler_path_is_executable "$answer"; then
+                        compiler=$answer
+                        return
+                    fi
+                    printf 'Compiler path is not an executable file.\n'
+                elif [ "$answer" -eq $((compiler_count + 3)) ]; then
+                    return
+                else
+                    printf 'Invalid selection.\n'
+                fi
+                ;;
+        esac
+    done
+}
+
+console_architecture() {
+    while :; do
+        printf '\nBuild Architecture\n'
+        printf '  1) x86_64\n'
+        printf '  2) i386\n'
+        printf '  3) i486\n'
+        printf '  4) i586\n'
+        printf '  5) i686\n'
+        printf '  6) ARM\n'
+        printf '  7) Back\n'
+        console_read 'Select an option: '
+        case $answer in
+            1) architecture=x86_64; return 0 ;;
+            2) architecture=i386; return 0 ;;
+            3) architecture=i486; return 0 ;;
+            4) architecture=i586; return 0 ;;
+            5) architecture=i686; return 0 ;;
+            6) architecture=arm; return 0 ;;
+            7|b|B) return 0 ;;
+            *) printf 'Invalid selection.\n' ;;
+        esac
+    done
+}
+
+console_arm_model() {
+    while :; do
+        printf '\nARM Model\n'
+        printf '  1) armv7\n'
+        printf '  2) aarch64\n'
+        printf '  3) armsf (soft-float ABI)\n'
+        printf '  4) armhf (hard-float ABI)\n'
+        printf '  5) Back\n'
+        console_read 'Select an option: '
+        case $answer in
+            1) arm_model=armv7; return 0 ;;
+            2) arm_model=aarch64; return 0 ;;
+            3) arm_model=armsf; return 0 ;;
+            4) arm_model=armhf; return 0 ;;
+            5|b|B) return 0 ;;
+            *) printf 'Invalid selection.\n' ;;
+        esac
+    done
+}
+
 console_general() {
     while :; do
         printf '\nGeneral Configuration\n'
-        printf '  1) Command help: %s\n' "$help"
-        printf '  2) Symbol handling: %s\n' "$strip_mode"
-        printf '  3) Back\n'
+        printf '  1) Build System: %s\n' "$compiler"
+        printf '  2) Build Architecture: %s\n' "$architecture"
+        if [ "$architecture" = arm ]; then
+            printf '  3) ARM model: %s\n' "$arm_model"
+            help_option=4
+        else
+            help_option=3
+        fi
+        strip_option=$((help_option + 1))
+        back_option=$((strip_option + 1))
+        printf '  %s) Command help: %s\n' "$help_option" "$help"
+        printf '  %s) Symbol handling: %s\n' "$strip_option" "$strip_mode"
+        printf '  %s) Back\n' "$back_option"
         console_read 'Select an option: '
         case $answer in
-            1)
-                toggle help
+            1) console_build_system ;;
+            2) console_architecture ;;
+            3)
+                if [ "$architecture" = arm ]; then console_arm_model; else toggle help; fi
                 ;;
-            2)
-                while :; do
-                    printf '\nSymbol Handling\n'
-                    printf '  1) Keep all symbols\n'
-                    printf '  2) Strip debug information\n'
-                    printf '  3) Strip all symbols\n'
-                    printf '  4) Back\n'
-                    console_read 'Select an option: '
-                    case $answer in
-                        1) strip_mode=none; break ;;
-                        2) strip_mode=debug; break ;;
-                        3) strip_mode=all; break ;;
-                        4|b|B) break ;;
-                        *) printf 'Invalid selection.\n' ;;
-                    esac
-                done
+            4)
+                if [ "$architecture" = arm ]; then toggle help; else
+                    while :; do
+                        printf '\nSymbol Handling\n'
+                        printf '  1) Keep all symbols\n'
+                        printf '  2) Strip debug information\n'
+                        printf '  3) Strip all symbols\n'
+                        printf '  4) Back\n'
+                        console_read 'Select an option: '
+                        case $answer in
+                            1) strip_mode=none; break ;;
+                            2) strip_mode=debug; break ;;
+                            3) strip_mode=all; break ;;
+                            4|b|B) break ;;
+                            *) printf 'Invalid selection.\n' ;;
+                        esac
+                    done
+                fi
                 ;;
-            3|b|B) return ;;
-            *) printf 'Invalid selection.\n' ;;
+            5)
+                if [ "$architecture" = arm ]; then
+                    while :; do
+                        printf '\nSymbol Handling\n'
+                        printf '  1) Keep all symbols\n'
+                        printf '  2) Strip debug information\n'
+                        printf '  3) Strip all symbols\n'
+                        printf '  4) Back\n'
+                        console_read 'Select an option: '
+                        case $answer in
+                            1) strip_mode=none; break ;;
+                            2) strip_mode=debug; break ;;
+                            3) strip_mode=all; break ;;
+                            4|b|B) break ;;
+                            *) printf 'Invalid selection.\n' ;;
+                        esac
+                    done
+                else
+                    return 0
+                fi
+                ;;
+            *)
+                if [ "$answer" -eq "$back_option" ] 2>/dev/null; then return; fi
+                printf 'Invalid selection.\n'
+                ;;
         esac
     done
 }
@@ -182,15 +387,15 @@ console_general() {
 console() {
     while :; do
         printf '\nPanthX Build Configuration\n'
-        printf '  1) Compression >\n'
-        printf '  2) General >\n'
+        printf '  1) General >\n'
+        printf '  2) Compression >\n'
         printf '  3) Save and exit\n'
         printf '  4) Reset to defaults\n'
         printf '  5) Exit without saving\n'
         console_read 'Select an option: '
         case $answer in
-            1) console_compression ;;
-            2) console_general ;;
+            1) console_general ;;
+            2) console_compression ;;
             3) return ;;
             4) defaults; printf 'Configuration reset to defaults.\n' ;;
             5|q|Q) exit 0 ;;
@@ -204,15 +409,32 @@ menu_size() {
         main) printf 5 ;;
         compression) printf 5 ;;
         level) printf 10 ;;
-        general) printf 3 ;;
+        general)
+            if [ "$architecture" = arm ]; then printf 6; else printf 5; fi
+            ;;
+        compiler) printf '%s' "$((compiler_count + 3))" ;;
+        architecture) printf 7 ;;
+        arm_model) printf 5 ;;
         strip) printf 4 ;;
     esac
 }
 
 menu_label() {
+    if [ "$screen" = compiler ]; then
+        if [ "$1" -eq 0 ]; then
+            printf 'Auto-detect compiler'
+        elif [ "$1" -le "$compiler_count" ]; then
+            printf '%s' "$(compiler_at "$1")"
+        elif [ "$1" -eq $((compiler_count + 1)) ]; then
+            printf 'Enter compiler path'
+        else
+            printf 'Back'
+        fi
+        return
+    fi
     case $screen:$1 in
-        main:0) printf 'Compression >' ;;
-        main:1) printf 'General >' ;;
+        main:0) printf 'General >' ;;
+        main:1) printf 'Compression >' ;;
         main:2) printf 'Save and exit' ;;
         main:3) printf 'Reset to defaults' ;;
         main:4) printf 'Exit without saving' ;;
@@ -231,14 +453,51 @@ menu_label() {
         level:7) printf 'Level 8' ;;
         level:8) printf 'Level 9' ;;
         level:9) printf 'Back' ;;
-        general:0) printf 'Command help (help_Help): %s' "$help" ;;
-        general:1) printf 'Symbol handling: %s >' "$strip_mode" ;;
-        general:2) printf 'Back' ;;
+        architecture:0) printf 'x86_64' ;;
+        architecture:1) printf 'i386' ;;
+        architecture:2) printf 'i486' ;;
+        architecture:3) printf 'i586' ;;
+        architecture:4) printf 'i686' ;;
+        architecture:5) printf 'ARM' ;;
+        architecture:6) printf 'Back' ;;
+        arm_model:0) printf 'armv7' ;;
+        arm_model:1) printf 'aarch64' ;;
+        arm_model:2) printf 'armsf (soft-float ABI)' ;;
+        arm_model:3) printf 'armhf (hard-float ABI)' ;;
+        arm_model:4) printf 'Back' ;;
         strip:0) printf 'Keep all symbols' ;;
         strip:1) printf 'Strip debug information' ;;
         strip:2) printf 'Strip all symbols' ;;
         strip:3) printf 'Back' ;;
     esac
+    if [ "$screen" = general ]; then
+        case $1 in
+            0) printf 'Build System: %s >' "$compiler" ;;
+            1) printf 'Build Architecture: %s >' "$architecture" ;;
+            2)
+                if [ "$architecture" = arm ]; then
+                    printf 'ARM model: %s >' "$arm_model"
+                else
+                    printf 'Command help (help_Help): %s' "$help"
+                fi
+                ;;
+            3)
+                if [ "$architecture" = arm ]; then
+                    printf 'Command help (help_Help): %s' "$help"
+                else
+                    printf 'Symbol handling: %s >' "$strip_mode"
+                fi
+                ;;
+            4)
+                if [ "$architecture" = arm ]; then
+                    printf 'Symbol handling: %s >' "$strip_mode"
+                else
+                    printf 'Back'
+                fi
+                ;;
+            5) printf 'Back' ;;
+        esac
+    fi
 }
 
 draw_tui() {
@@ -251,8 +510,14 @@ draw_tui() {
             ;;
         level) printf '  Compression Level\n' ;;
         general) printf '  General\n' ;;
+        compiler) printf '  Build System\n  Current compiler: %s\n' "$compiler" ;;
+        architecture) printf '  Build Architecture\n' ;;
+        arm_model) printf '  ARM Model\n' ;;
         strip) printf '  Symbol Handling\n' ;;
     esac
+    if [ "$screen" = compiler ] && [ -n "$compiler_notice" ]; then
+        printf '  %s\n' "$compiler_notice"
+    fi
     i=0
     size=$(menu_size)
     while [ "$i" -lt "$size" ]; do
@@ -267,10 +532,57 @@ draw_tui() {
     printf '\n  Up/Down: move   Space/Enter: select   q: back/cancel\n'
 }
 
+tui_compiler_path() {
+    stty "$saved"
+    printf '\033[H\033[2JPanthX Build Configuration\n\n'
+    printf 'Compiler path (absolute or relative to repository root): '
+    IFS= read -r answer || answer=
+    if [ -n "$answer" ]; then
+        if compiler_path_is_executable "$answer"; then
+            compiler=$answer
+            compiler_notice=
+        else
+            compiler_notice='Compiler path is not an executable file.'
+        fi
+    fi
+    stty -echo -icanon min 1 time 0
+}
+
 tui_select() {
+    if [ "$screen" = general ]; then
+        if [ "$focus" -eq 0 ]; then
+            scan_compilers
+            compiler_notice=
+            screen=compiler
+            focus=0
+        elif [ "$focus" -eq 1 ]; then
+            screen=architecture
+            focus=0
+        elif [ "$architecture" = arm ] && [ "$focus" -eq 2 ]; then
+            screen=arm_model
+            focus=0
+        elif [ "$architecture" = arm ] && [ "$focus" -eq 3 ]; then
+            toggle help
+        elif [ "$architecture" = arm ] && [ "$focus" -eq 4 ]; then
+            screen=strip
+            focus=0
+        elif [ "$architecture" = arm ] && [ "$focus" -eq 5 ]; then
+            screen=main
+            focus=0
+        elif [ "$architecture" != arm ] && [ "$focus" -eq 2 ]; then
+            toggle help
+        elif [ "$architecture" != arm ] && [ "$focus" -eq 3 ]; then
+            screen=strip
+            focus=0
+        else
+            screen=main
+            focus=0
+        fi
+        return
+    fi
     case $screen:$focus in
-        main:0) screen=compression; focus=0 ;;
-        main:1) screen=general; focus=0 ;;
+        main:0) screen=general; focus=0 ;;
+        main:1) screen=compression; focus=0 ;;
         main:2) tui_done=y ;;
         main:3) defaults ;;
         main:4) tui_cancel=y ;;
@@ -286,22 +598,62 @@ tui_select() {
             compression_level=$((focus + 1))
             screen=compression; focus=1
             ;;
-        general:0) toggle help ;;
-        general:1) screen=strip; focus=0 ;;
-        general:2) screen=main; focus=1 ;;
-        strip:3) screen=general; focus=1 ;;
-        strip:0) strip_mode=none; screen=general; focus=1 ;;
-        strip:1) strip_mode=debug; screen=general; focus=1 ;;
-        strip:2) strip_mode=all; screen=general; focus=1 ;;
+        compiler:0) compiler=auto ;;
+        compiler:*)
+            if [ "$focus" -le "$compiler_count" ]; then
+                compiler=$(compiler_at "$focus")
+            elif [ "$focus" -eq $((compiler_count + 1)) ]; then
+                tui_compiler_path
+            else
+                screen=general; focus=0
+            fi
+            ;;
+        architecture:0) architecture=x86_64; screen=general; focus=1 ;;
+        architecture:1) architecture=i386; screen=general; focus=1 ;;
+        architecture:2) architecture=i486; screen=general; focus=1 ;;
+        architecture:3) architecture=i586; screen=general; focus=1 ;;
+        architecture:4) architecture=i686; screen=general; focus=1 ;;
+        architecture:5) architecture=arm; screen=general; focus=1 ;;
+        architecture:6) screen=general; focus=1 ;;
+        arm_model:0) arm_model=armv7; screen=general; focus=2 ;;
+        arm_model:1) arm_model=aarch64; screen=general; focus=2 ;;
+        arm_model:2) arm_model=armsf; screen=general; focus=2 ;;
+        arm_model:3) arm_model=armhf; screen=general; focus=2 ;;
+        arm_model:4) screen=general; focus=2 ;;
+        strip:3)
+            screen=general
+            if [ "$architecture" = arm ]; then focus=4; else focus=3; fi
+            ;;
+        strip:0)
+            strip_mode=none
+            screen=general
+            if [ "$architecture" = arm ]; then focus=4; else focus=3; fi
+            ;;
+        strip:1)
+            strip_mode=debug
+            screen=general
+            if [ "$architecture" = arm ]; then focus=4; else focus=3; fi
+            ;;
+        strip:2)
+            strip_mode=all
+            screen=general
+            if [ "$architecture" = arm ]; then focus=4; else focus=3; fi
+            ;;
     esac
 }
 
 tui_back() {
     case $screen in
-        compression) screen=main; focus=0 ;;
+        compression) screen=main; focus=1 ;;
         level) screen=compression; focus=1 ;;
-        general) screen=main; focus=1 ;;
-        strip) screen=general; focus=1 ;;
+        general) screen=main; focus=0 ;;
+        compiler) screen=general; focus=0 ;;
+        architecture) screen=general; focus=1 ;;
+        arm_model) screen=general; focus=2 ;;
+        strip)
+            screen=general
+            if [ "$architecture" = arm ]; then focus=4; else focus=3; fi
+            ;;
         *) tui_cancel=y ;;
     esac
 }
@@ -315,6 +667,8 @@ tui() {
     printf '\033[?25l'
     screen=main
     focus=0
+    compiler_count=0
+    compiler_notice=
     tui_done=n
     tui_cancel=n
     esc=$(printf '\033')

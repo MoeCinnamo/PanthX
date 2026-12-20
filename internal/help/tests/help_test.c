@@ -6,7 +6,7 @@
 int main(void)
 {
     char *args[] = {"panthx", NULL, NULL, NULL};
-    assert(help_Usage_isRequest(1, args));
+    assert(!help_Usage_isRequest(1, args));
 
     args[1] = "help";
     assert(help_Usage_isRequest(2, args));

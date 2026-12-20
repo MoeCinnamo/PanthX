@@ -7,7 +7,8 @@ fail() {
     exit 1
 }
 
-tmp=$(mktemp -d)
+mkdir -p build_test
+tmp=$(mktemp -d build_test/.package.XXXXXX)
 trap 'rm -rf "$tmp"' 0
 cp tests/package/fixtures/input.txt "$tmp/input"
 printf '%s\n' \

@@ -1,0 +1,5 @@
+{
+  "server_ListenAddress": "127.0.0.1",
+  "server_ListenPort": 8080,
+  "server_MaxConnections": 1024
+}

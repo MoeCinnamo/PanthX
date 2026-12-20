@@ -60,6 +60,7 @@ Describe how to move from the current approach to the new one.
 
 | ADR | Date | Title | Status |
 | --- | --- | --- | --- |
+| [008](#adr-008-build-the-linux-event-driven-server-with-architecture-specific-coroutines) | 2026-12-19 | Build the Linux event-driven server with architecture-specific coroutines | Accepted |
 | [007](#adr-007-organize-black-box-tests-and-fixtures-by-module) | 2026-12-19 | Organize black-box tests and fixtures by module | Accepted |
 | [006](#adr-006-organize-human-readable-documents-by-locale) | 2026-12-19 | Organize human-readable documents by locale | Accepted |
 | [005](#adr-005-use-package-scoped-configuration-keys-and-package-help) | 2026-12-19 | Use package-scoped configuration keys and package help | Accepted |
@@ -67,6 +68,90 @@ Describe how to move from the current approach to the new one.
 | [003](#adr-003-keep-vendored-source-in-pkg) | 2026-12-19 | Keep vendored source in pkg | Accepted |
 | [002](#adr-002-organize-the-c-server-around-go-style-package-boundaries) | 2026-12-19 | Organize the C server around Go-style package boundaries | Accepted |
 | [001](#adr-001-record-architecture-decisions-as-adrs) | 2026-12-19 | Record architecture decisions as ADRs | Accepted |
+
+## ADR-008: Build the Linux event-driven server with architecture-specific coroutines
+
+**Status**: Accepted
+
+**Date**: 2026-12-19
+
+**Context**
+
+PanthX needs a small-footprint HTTP server core with nonblocking connections,
+incremental request parsing, and coroutine-based connection handling. The
+initial implementation must target Linux and musl while covering the requested
+x86 and ARM families. macOS is a future portability target, not part of this
+phase's build or test acceptance.
+
+**Decision**
+
+Use a Linux `epoll` adapter under `internal/platform/linux/`, nonblocking
+sockets, a bounded connection table, and one event-loop thread for this first
+implementation. Keep event and socket interfaces under `internal/platform/`.
+Use libaco shared-stack coroutines on Intel 386 and x86-64, and libucontext
+coroutines with per-coroutine stacks on ARM and AArch64. Keep the HTTP parser
+and server state machine independent of those backends.
+
+Use llhttp for incremental HTTP/1 request parsing and yyjson for strict JSON
+configuration parsing. Generate llhttp into its ignored upstream build
+directory from the pinned submodule. Keep these imported repositories
+unchanged under `pkg/`:
+
+| Dependency | Version | Upstream | Gitlink revision |
+| --- | --- | --- | --- |
+| libaco | 1.2.4 | `https://github.com/hnes/libaco` | `d00631a9e143a8711c0a6e7b603a72b1e379b661` |
+| libucontext | 1.5.2 | `https://github.com/kaniini/libucontext` | `e308a36964a940b38469bfedfd3efc9f91adb660` |
+| llhttp | 9.5.0 | `https://github.com/nodejs/llhttp` | `13924823891c646e534f9f5bea720cb706d8b721` |
+| yyjson | 0.13.0 | `https://github.com/ibireme/yyjson` | `b1e5e52209fef1812385161115e50775b91a0054` |
+
+Support `x86_64`, `i386`, `i486`, `i586`, and `i686`, plus ARM model choices
+`armv7`, `aarch64`, `armsf`, and `armhf`. Build a directly runnable Linux
+executable as `build/panthx.elf`, or a linkable library as
+`build/libpanthx.so` or `build/libpanthx.a`. Expose only the caller-facing API
+in `include/panthx/server.h`; keep its adapter in `internal/api/` and all
+implementation modules private. Library callers provide a nonblocking
+stop-check callback. Preserve the existing default test gate and place test
+artifacts under `build_test/`.
+
+Do not include Windows or macOS in this phase's build or test acceptance.
+Windows may be considered after Linux works; macOS remains a future platform
+adapter target.
+
+**Alternatives**
+
+| Option | Benefits | Drawbacks | Reason for rejection |
+| --- | --- | --- | --- |
+| One thread per connection | Straightforward blocking handlers | Thread stacks and scheduler overhead grow with connections | Conflicts with the low-overhead coroutine goal |
+| Implement an HTTP parser in PanthX | No parser build dependency | More protocol edge cases to implement and validate | llhttp supplies the required incremental parser |
+| Use libc `ucontext` for every target | One API surface | Availability and ABI behavior vary across target libcs | Architecture-specific imported backends are explicit |
+| Add an event-loop worker pool immediately | Uses multiple CPU cores | Requires connection ownership and cross-thread wakeup design | Defer until the single-loop behavior is measured |
+
+**Consequences**
+
+- Benefits: Connections share a bounded event loop, parsing and configuration
+  use established libraries, and a narrow external API supports executable and
+  library builds.
+- Costs: llhttp generation requires Node.js/npm at initial setup. ARM uses a
+  64 KiB stack per coroutine rather than libaco's shared-stack backend.
+- Risks: A single event loop can become CPU-bound; benchmark before adding
+  workers. Cross-architecture binaries need matching toolchains and may need
+  emulation for tests. Validate each ARM ABI on its target before release.
+
+**Migration path**
+
+None. This decision establishes the initial implementation and target
+boundaries. Add future OS event adapters under `internal/platform/<platform>/`
+and update this ADR when their behavior or acceptance scope is approved.
+
+**References**
+
+- PR: None.
+- Issue: None.
+- Affected documents: [docs/en/build-configuration.md](docs/en/build-configuration.md),
+  [docs/zh-CN/build-configuration.md](docs/zh-CN/build-configuration.md),
+  [docs/zh-HK/build-configuration.md](docs/zh-HK/build-configuration.md),
+  [docs/ja-JP/build-configuration.md](docs/ja-JP/build-configuration.md),
+  [docs/en/project-structure.md](docs/en/project-structure.md).
 
 ## ADR-007: Organize black-box tests and fixtures by module
 

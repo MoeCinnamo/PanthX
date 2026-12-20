@@ -5,7 +5,8 @@ binary=$1
 enabled=$2
 checker=$3
 
-tmp=$(mktemp -d)
+mkdir -p build_test
+tmp=$(mktemp -d build_test/.help.XXXXXX)
 trap 'rm -rf "$tmp"' 0
 
 run_case() {
@@ -19,7 +20,6 @@ run_case() {
     }
 }
 
-run_case help
 run_case help help
 run_case help -h
 run_case help --help
