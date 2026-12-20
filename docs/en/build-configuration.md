@@ -5,15 +5,29 @@ the English command-line menus. Settings are written to the ignored root
 `config.mak`; do not commit it. Use `scripts/make.sh --reset` to generate
 defaults when an existing configuration uses incompatible keys.
 
-The main menu contains compression, general settings, save, reset, and exit.
-The Compression submenu controls UPX, compression level, LZMA, and
-Ultra-Brute. The General submenu controls command help and symbol handling:
+The main menu contains General, Compression, save, reset, and exit. General
+starts with Build System, which scans compiler executables in `PATH` and lets
+you select one or enter an absolute path or a path relative to the repository
+root. Build Architecture selects `x86_64`, `i386`, `i486`, `i586`, `i686`, or
+ARM. ARM adds a model selector for `armv7`, `aarch64`, `armsf` (soft-float ABI),
+or `armhf` (hard-float ABI). General also controls command help and symbol handling:
 keep all symbols, strip debug information, or strip all symbols.
+
+This build phase targets Linux only. macOS and Windows remain future targets.
+Linux output can be selected with `scripts/build.sh --kind elf|shared|static`:
+the default executable is `build/panthx.elf`, and linkable libraries are
+`build/libpanthx.so` and `build/libpanthx.a`. The library API is declared in
+`include/panthx/server.h`. Cross-architecture builds require a matching
+cross-compiler; tests run by default, so use `--no-tests` only when the target
+cannot run on the build host.
 
 Defaults:
 
 | Setting | Default |
 | --- | --- |
+| `build_SystemCompiler` | `auto` |
+| `build_Architecture` | `x86_64` |
+| `build_ArmModel` | `armv7` |
 | `help_Help` | `y` |
 | `build_Compression` | `n` |
 | `build_CompressionLevel` | `8` |
@@ -27,6 +41,13 @@ the regular level. LZMA is passed explicitly as enabled or disabled. If
 compression is enabled but UPX is unavailable, the build fails rather than
 silently omitting compression.
 
+The first llhttp build requires Node.js/npm dependencies from its pinned
+submodule: run `npm ci --ignore-scripts` in `pkg/llhttp`. Generated parser files
+stay in the ignored upstream build directory.
+
 `scripts/build.sh` uses all available CPU cores by default; pass `-j N` to cap
 parallelism. Unit tests run by default and are skipped only with an explicit
-`--no-tests`.
+`--no-tests`. Test artifacts are written under the ignored `build_test/`
+directory. Run `scripts/test.sh --coverage` to build with coverage
+instrumentation, run the tests, and generate a `gcov` report under
+`build_test/coverage/`.
