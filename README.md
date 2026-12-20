@@ -11,28 +11,49 @@
   <a href="README_ja-JP.md">日本語</a>
 </p>
 
-PanthX is a web server designed for high concurrency. It uses JSON for routine configuration and Lua for custom request handling.
+PanthX is a high-concurrency web server written in C. Its design takes
+inspiration from Pingora and Go's package boundaries, with a focus on a small
+runtime and explicit configuration.
 
-> **Project status: early design.** The server is not yet runnable. The configuration format and Lua API are still being defined.
+> **Project status:** An initial Linux HTTP server is implemented. Linux/musl
+> and ARM builds have not yet been verified. This is not a production-ready
+> release, and no official versions have been published.
 
-## Configuration and Extensions
+## Current Implementation
 
-Consider a service that exposes a health check and a protected API:
+- A Linux `epoll` event loop handles nonblocking connections with coroutine
+  backends selected for the target architecture.
+- llhttp parses HTTP/1 requests. The initial handler supports `GET` and `HEAD`
+  for `/` and `/health`; unknown paths return `404`, unsupported methods return
+  `405`, and malformed requests return `400`.
+- JSON configures the listen address, port, and maximum connection count.
+- The build can produce an executable ELF, a shared library, or a static
+  library. Unit and black-box tests run by default.
 
-- **JSON** declares the listening port and the routes for `/health` and `/api`.
-- **Lua** can extend the `/api` route with a custom access rule that checks a request header.
+Lua request extensions, configurable routes, and performance benchmarks are
+not implemented yet.
 
-The health check needs no script. Keeping custom logic separate makes it easy to review the routing configuration on its own.
+## Build and Test
+
+Build and test scripts are POSIX shell scripts. On Windows, run them from an
+MSYS2 environment.
+
+```sh
+sh scripts/make.sh
+sh scripts/build.sh -j 4
+sh scripts/test.sh
+```
+
+The build configuration and output options are documented in
+[docs/en/build-configuration.md](docs/en/build-configuration.md). The listed
+architecture choices are build configuration targets, not verified support:
+Linux/musl and ARM build validation is still pending. Windows is deferred until
+the Linux build is working, and macOS is not in the current build phase.
 
 ## Design Goals
 
-- **High concurrency:** Take inspiration from Pingora and aim for predictable latency as the number of simultaneous connections grows.
-- **Low overhead:** Keep per-connection memory use small and measure CPU usage under load.
-- **Modular core:** Build the server in C, target musl libc first, and keep networking, configuration, and Lua extensions in separate modules.
-
-## Roadmap
-
-- [ ] Implement the HTTP server core and a basic request handler.
-- [ ] Define and validate JSON configuration for listeners and routes.
-- [ ] Define the Lua API for custom request handling.
-- [ ] Publish reproducible benchmarks covering throughput, tail latency, and memory usage.
+- **High concurrency:** Use nonblocking I/O and lightweight coroutines, with
+  performance claims deferred until reproducible benchmarks are available.
+- **Low overhead:** Keep per-connection resource use bounded and measurable.
+- **Clear boundaries:** Separate protocol handling, platform I/O, runtime
+  adapters, JSON configuration, and future Lua integration.

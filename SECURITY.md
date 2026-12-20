@@ -2,8 +2,8 @@
 
 ## Supported Versions
 
-PanthX is in early design and has no official releases. Security fixes for the
-unreleased `master` branch are handled on a best-effort basis.
+PanthX has no official releases. Security fixes for the unreleased `master`
+branch are handled on a best-effort basis.
 
 | Version | Supported |
 | ------- | --------- |

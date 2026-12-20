@@ -12,8 +12,13 @@ root. Build Architecture selects `x86_64`, `i386`, `i486`, `i586`, `i686`, or
 ARM. ARM adds a model selector for `armv7`, `aarch64`, `armsf` (soft-float ABI),
 or `armhf` (hard-float ABI). General also controls command help and symbol handling:
 keep all symbols, strip debug information, or strip all symbols.
+In the TUI, choosing auto-detection or a listed compiler returns to General.
+Entering a valid compiler path also returns to General; an invalid or empty
+path leaves the Build System screen open.
 
-This build phase targets Linux only. macOS and Windows remain future targets.
+This build phase targets Linux only. Linux/musl and ARM builds have not yet
+been verified, so the selectable architecture options are not a verified
+support matrix. macOS and Windows remain future targets.
 Linux output can be selected with `scripts/build.sh --kind elf|shared|static`:
 the default executable is `build/panthx.elf`, and linkable libraries are
 `build/libpanthx.so` and `build/libpanthx.a`. The library API is declared in

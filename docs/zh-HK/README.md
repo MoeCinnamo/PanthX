@@ -1,5 +1,8 @@
 # 玄豹文件
 
+已實作初版 Linux HTTP 服務，但 Linux/musl 與 ARM 構建尚未驗證。當前功能概覽請參閱
+根目錄 README；構建與倉庫說明請參閱本目錄。
+
 人類可讀的項目文件按語言放在此目錄體系中：
 
 - [項目結構](project-structure.md)

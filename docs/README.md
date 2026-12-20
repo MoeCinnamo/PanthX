@@ -11,4 +11,6 @@ Use BCP 47 locale tags for additional languages. Keep corresponding documents
 aligned across locales where practical. Put changeable directory maps, build
 configuration details, and other evolving project guidance in these localized
 documents, not in `AGENTS.md`. Keep repository-wide agent requirements in
-`AGENTS.md` and architecture decisions in `DECISIONS.md`.
+`AGENTS.md` and architecture decisions in `DECISIONS.md`. Documentation must
+distinguish implemented features from planned work and build targets from
+platforms that have actually been verified.

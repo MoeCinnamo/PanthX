@@ -13,7 +13,13 @@
 シンボル処理では、シンボルを保持する、デバッグ情報を削除する、すべてのシンボルを
 削除する、のいずれかを選びます。
 
-このビルド段階の対象は Linux のみです。macOS と Windows は今後の対象です。
+TUI では自動検出または一覧のコンパイラーを選ぶと General に戻ります。
+有効なコンパイラーパスを入力した場合も同様です。パスが無効または空の場合は
+Build System 画面に留まります。
+
+このビルド段階の対象は Linux のみです。Linux/musl と ARM のビルドは未検証のため、
+選択可能なアーキテクチャは検証済みサポートを示すものではありません。
+macOS と Windows は今後の対象です。
 `scripts/build.sh --kind elf|shared|static` で成果物を選択できます。既定の実行ファイルは
 `build/panthx.elf`、リンク用ライブラリは `build/libpanthx.so` と
 `build/libpanthx.a` です。ライブラリ API は `include/panthx/server.h` にあります。

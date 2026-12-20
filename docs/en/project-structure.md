@@ -1,43 +1,39 @@
 # Project Structure
 
-PanthX groups code by responsibility. This map describes current conventions
-and likely placement for future code; it does not imply that every module is
-implemented. Create directories only when there is code or data to put in them.
+PanthX groups code by responsibility. The following map lists the current
+implementation; it does not imply that future modules such as Lua integration
+are already available.
 
 ```text
-cmd/panthx/main.c       Process entry point and dependency wiring
-internal/app/           Application command-line parsing and orchestration
-internal/api/           Public C API adapter for linkable library builds
-internal/help/          English command help and usage output
-internal/config/        JSON configuration parsing and validation
-internal/server/        Startup, shutdown, and request coordination
-internal/http/          HTTP protocol handling
-internal/runtime/       Coroutine scheduler adapters
-internal/platform/      Platform interfaces and Linux event/socket adapters
-internal/lua/           PanthX Lua bindings and adapters
-internal/log/           Operational logging
-include/panthx/         Public headers for external C consumers
-pkg/<library>/          Third-party upstream source
-configs/                Configuration files
-examples/               Runnable examples
-scripts/tests/          Shell runners for black-box tests
-tests/<module>/         Black-box C tests and module-specific fixtures
-tests/help/help_test.c  Example CLI black-box test
-build/                  Ignored executable and library outputs
-build_test/             Ignored test binaries, temporary files, and coverage
-docs/                   Language-organized documentation
+cmd/panthx/main.c             Process entry point
+internal/api/api.c            Public C API adapter
+internal/app/app.c            CLI orchestration
+internal/config/config.c      JSON configuration parsing and validation
+internal/help/help.c          English command help
+internal/http/http.c          Incremental HTTP/1 request parsing
+internal/server/server.c      Event loop and lifecycle
+internal/server/listener.c    Listener creation and connection acceptance
+internal/server/connection.c  Per-connection request and response handling
+internal/platform/linux/      Linux epoll and socket adapters
+internal/runtime/             Architecture-specific coroutine adapters
+include/panthx/server.h       Public C API
+pkg/<library>/                Pinned third-party source
+scripts/                      Build, configuration, and test shell scripts
+scripts/tests/                Black-box test runners
+tests/<module>/               Black-box C tests and their fixtures
+build/                        Ignored executable and library outputs
+build_test/                   Ignored test binaries and coverage output
+docs/<locale>/                Human-readable localized documentation
 ```
 
-Put white-box unit tests in the owning package's `tests/` subdirectory.
-Name each black-box C test `tests/<module>/<module>_test.c` and store its
-fixtures under `tests/<module>/fixtures/`. A runner in `scripts/tests/`
-launches the candidate. `tests/help/help_test.c` checks its exit status,
-stdout, and stderr against the CLI contract. Keep shell scripts under
-`scripts/` only. Never link test code into the production executable.
+Private headers and white-box tests stay with their owning package. For
+example, `internal/server/server_internal.h` is private to the server package,
+and `internal/config/tests/` contains configuration unit tests. Name black-box
+C tests `tests/<module>/<module>_test.c` and keep fixtures in the matching
+`tests/<module>/fixtures/` directory. Shell scripts belong under `scripts/`
+only; test code must not be linked into production outputs.
 
-Each directory should own one cohesive responsibility, and dependencies must
-remain acyclic. `internal/` contains private PanthX implementations.
-`pkg/` is reserved for third-party upstream code in this repository; it is not
-a public PanthX API. `internal/api/` adapts declarations in `include/panthx/`
-to private server modules. The current event-driven server is Linux-specific;
-future platform adapters belong under `internal/platform/<platform>/`.
+`internal/` contains private PanthX implementations. `pkg/` contains upstream
+third-party source and is not a PanthX public API. The current server uses Linux
+event and socket adapters. Lua bindings and configurable routing are not
+implemented yet.

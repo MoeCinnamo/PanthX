@@ -1,5 +1,8 @@
 # 玄豹文档
 
+已实现初版 Linux HTTP 服务，但 Linux/musl 与 ARM 构建尚未验证。当前功能概览见
+根目录 README；构建与仓库说明见本目录。
+
 人类可读的项目文档按语言放在此目录体系中：
 
 - [项目结构](project-structure.md)

@@ -1,5 +1,9 @@
 # PanthX Documentation
 
+The initial Linux HTTP server is implemented, but Linux/musl and ARM builds
+have not yet been verified. See the root README for the current feature
+summary and this directory for build and repository details.
+
 Human-readable project documentation is organized by language:
 
 - [Project structure](project-structure.md)

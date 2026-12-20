@@ -11,7 +11,11 @@
 `armhf`（硬浮点 ABI）。通用菜单还可设置命令帮助 (`help_Help`) 和符号处理：保留全部、
 移除调试信息或移除全部符号。
 
-本期构建目标仅为 Linux；macOS 和 Windows 属于后续目标。可使用
+在 TUI 中，选择自动检测或列表中的编译器后会返回通用菜单；输入有效编译器路径后也会返回。
+路径无效或留空时仍停留在构建系统页面。
+
+本期构建目标仅为 Linux；Linux/musl 与 ARM 构建尚未验证，因此可选架构不代表已验证支持。
+macOS 和 Windows 属于后续目标。可使用
 `scripts/build.sh --kind elf|shared|static` 选择产物：默认可执行文件为
 `build/panthx.elf`，链接库为 `build/libpanthx.so` 和 `build/libpanthx.a`；
 库 API 声明位于 `include/panthx/server.h`。交叉架构构建需要匹配的交叉编译器；

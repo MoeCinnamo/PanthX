@@ -8,6 +8,8 @@
 - Put directory maps, module placement, build menus, and other changeable
   information in the relevant documents. Keep `AGENTS.md` focused on stable
   collaboration and engineering requirements.
+- Distinguish implemented behavior from planned work. Describe configured
+  build targets as unverified until the target toolchain and tests have run.
 - Record architecture, toolchain, and external dependency decisions in English
   in `DECISIONS.md`; do not use ADRs as a substitute for user or developer
   documentation.
