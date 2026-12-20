@@ -640,6 +640,21 @@ draw_tui() {
     [ "$stop" -le "$size" ] || stop=$size
     label_width=$((columns - 9))
     [ "$label_width" -ge 1 ] || label_width=1
+    submenu_label_width=0
+    i=0
+    while [ "$i" -lt "$size" ]; do
+        if menu_has_submenu "$i"; then
+            label=$(menu_label "$i")
+            label_length=${#label}
+            [ "$label_length" -le "$label_width" ] ||
+                label_length=$label_width
+            if [ "$label_length" -gt "$submenu_label_width" ]; then
+                submenu_label_width=$label_length
+            fi
+        fi
+        i=$((i + 1))
+    done
+    submenu_arrow_column=$((submenu_label_width + 8))
     i=$offset
     row=$menu_start
     while [ "$i" -lt "$stop" ]; do
@@ -655,16 +670,12 @@ draw_tui() {
                 "$row" "$label_width" "$label_width" "$label"
         fi
         if menu_has_submenu "$i"; then
-            label_length=${#label}
-            [ "$label_length" -le "$label_width" ] ||
-                label_length=$label_width
-            arrow_column=$((label_length + 8))
             if [ "$i" -eq "$focus" ]; then
                 printf '\033[%s;%sH\033[48;2;26;43;54m\033[38;2;226;241;248m>' \
-                    "$row" "$arrow_column"
+                    "$row" "$submenu_arrow_column"
             else
                 printf '\033[%s;%sH\033[48;2;11;14;17m\033[38;2;226;241;248m>' \
-                    "$row" "$arrow_column"
+                    "$row" "$submenu_arrow_column"
             fi
         fi
         i=$((i + 1))
