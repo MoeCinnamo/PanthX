@@ -533,6 +533,7 @@ draw_tui() {
 }
 
 tui_compiler_path() {
+    selected=n
     stty "$saved"
     printf '\033[H\033[2JPanthX Build Configuration\n\n'
     printf 'Compiler path (absolute or relative to repository root): '
@@ -541,11 +542,13 @@ tui_compiler_path() {
         if compiler_path_is_executable "$answer"; then
             compiler=$answer
             compiler_notice=
+            selected=y
         else
             compiler_notice='Compiler path is not an executable file.'
         fi
     fi
     stty -echo -icanon min 1 time 0
+    [ "$selected" = y ]
 }
 
 tui_select() {
@@ -598,12 +601,21 @@ tui_select() {
             compression_level=$((focus + 1))
             screen=compression; focus=1
             ;;
-        compiler:0) compiler=auto ;;
+        compiler:0)
+            compiler=auto
+            screen=general
+            focus=0
+            ;;
         compiler:*)
             if [ "$focus" -le "$compiler_count" ]; then
                 compiler=$(compiler_at "$focus")
+                screen=general
+                focus=0
             elif [ "$focus" -eq $((compiler_count + 1)) ]; then
-                tui_compiler_path
+                if tui_compiler_path; then
+                    screen=general
+                    focus=0
+                fi
             else
                 screen=general; focus=0
             fi
