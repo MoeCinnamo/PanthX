@@ -33,6 +33,16 @@ runtime and explicit configuration.
 Lua request extensions, configurable routes, and performance benchmarks are
 not implemented yet.
 
+## Development Roadmap
+
+- [x] Implement the HTTP service core and basic request handling.
+- [ ] Define and validate a JSON configuration format for listen ports and
+  routes. Listener address, port, and connection-count validation are
+  implemented; route configuration is not.
+- [ ] Define a Lua API for custom request handling.
+- [ ] Publish reproducible benchmarks covering throughput, tail latency, and
+  memory usage.
+
 ## Build and Test
 
 Build and test scripts are POSIX shell scripts. On Windows, run them from an
