@@ -620,9 +620,13 @@ draw_tui() {
         menu_start=5
     fi
     size=$(menu_size)
-    available=$((rows - menu_start - 1))
+    gap_index=2
+    if [ "$screen" != main ]; then
+        gap_index=$((size - 1))
+    fi
+    available=$((rows - menu_start - 2))
     if [ "$available" -lt 1 ]; then
-        menu_start=$((rows - 2))
+        menu_start=$((rows - 3))
         available=1
     fi
     offset=0
@@ -639,6 +643,9 @@ draw_tui() {
     i=$offset
     row=$menu_start
     while [ "$i" -lt "$stop" ]; do
+        if [ "$i" -eq "$gap_index" ]; then
+            row=$((row + 1))
+        fi
         label=$(menu_label "$i")
         if [ "$i" -eq "$focus" ]; then
             printf '\033[%s;1H\033[48;2;26;43;54m\033[38;2;226;241;248m\033[2K  > %-*.*s    ' \
@@ -667,7 +674,7 @@ draw_tui() {
     center_hint='Space/Enter: select'
     right_hint='q: back/cancel'
     center_column=$(((columns - ${#center_hint}) / 2 + 1))
-    right_column=$((columns - ${#right_hint} + 1))
+    right_column=$((columns - ${#right_hint} - 1))
     left_width=$((center_column - 4))
     center_width=$((right_column - center_column - 1))
     [ "$left_width" -ge 1 ] || left_width=1
