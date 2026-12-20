@@ -1,0 +1,12 @@
+[submodule "pkg/libaco"]
+	path = pkg/libaco
+	url = https://github.com/hnes/libaco.git
+[submodule "pkg/libucontext"]
+	path = pkg/libucontext
+	url = https://github.com/kaniini/libucontext.git
+[submodule "pkg/llhttp"]
+	path = pkg/llhttp
+	url = https://github.com/nodejs/llhttp.git
+[submodule "pkg/yyjson"]
+	path = pkg/yyjson
+	url = https://github.com/ibireme/yyjson.git
