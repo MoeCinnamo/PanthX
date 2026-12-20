@@ -42,6 +42,12 @@ not implemented yet.
 - [ ] Define a Lua API for custom request handling.
 - [ ] Publish reproducible benchmarks covering throughput, tail latency, and
   memory usage.
+- [ ] Add SSL/TLS protocol support.
+- [ ] Add HTTP/2 support.
+- [ ] Add HTTP/3 support.
+- [ ] Implement graceful shutdown and configuration reload.
+- [ ] Add metrics and access logs.
+- [ ] Add connection resource limits and backpressure handling.
 
 ## Build and Test
 
