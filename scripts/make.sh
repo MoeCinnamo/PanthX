@@ -433,8 +433,8 @@ menu_label() {
         return
     fi
     case $screen:$1 in
-        main:0) printf 'General >' ;;
-        main:1) printf 'Compression >' ;;
+        main:0) printf 'General' ;;
+        main:1) printf 'Compression' ;;
         main:2) printf 'Save and exit' ;;
         main:3) printf 'Reset to defaults' ;;
         main:4) printf 'Exit without saving' ;;
@@ -472,11 +472,11 @@ menu_label() {
     esac
     if [ "$screen" = general ]; then
         case $1 in
-            0) printf 'Build System: %s >' "$compiler" ;;
-            1) printf 'Build Architecture: %s >' "$architecture" ;;
+            0) printf 'Build System: %s' "$compiler" ;;
+            1) printf 'Build Architecture: %s' "$architecture" ;;
             2)
                 if [ "$architecture" = arm ]; then
-                    printf 'ARM model: %s >' "$arm_model"
+                    printf 'ARM model: %s' "$arm_model"
                 else
                     printf 'Command help (help_Help): %s' "$help"
                 fi
@@ -485,12 +485,12 @@ menu_label() {
                 if [ "$architecture" = arm ]; then
                     printf 'Command help (help_Help): %s' "$help"
                 else
-                    printf 'Symbol handling: %s >' "$strip_mode"
+                    printf 'Symbol handling: %s' "$strip_mode"
                 fi
                 ;;
             4)
                 if [ "$architecture" = arm ]; then
-                    printf 'Symbol handling: %s >' "$strip_mode"
+                    printf 'Symbol handling: %s' "$strip_mode"
                 else
                     printf 'Back'
                 fi
@@ -500,43 +500,144 @@ menu_label() {
     fi
 }
 
-draw_tui() {
-    printf '\033[H\033[2JPanthX Build Configuration\n\n'
-    case $screen in
-        main) printf '  Main Menu\n' ;;
-        compression)
-            printf '  Compression\n'
-            printf '  Levels 1-9 apply unless Ultra-Brute is enabled; it can be very slow.\n'
-            ;;
-        level) printf '  Compression Level\n' ;;
-        general) printf '  General\n' ;;
-        compiler) printf '  Build System\n  Current compiler: %s\n' "$compiler" ;;
-        architecture) printf '  Build Architecture\n' ;;
-        arm_model) printf '  ARM Model\n' ;;
-        strip) printf '  Symbol Handling\n' ;;
+terminal_columns() {
+    dimensions=$(stty size 2>/dev/null) || dimensions=
+    set -- $dimensions
+    columns=${2-${COLUMNS-80}}
+    case $columns in
+        ''|*[!0-9]*|0) columns=80 ;;
     esac
-    if [ "$screen" = compiler ] && [ -n "$compiler_notice" ]; then
-        printf '  %s\n' "$compiler_notice"
+    printf '%s\n' "$columns"
+}
+
+terminal_rows() {
+    dimensions=$(stty size 2>/dev/null) || dimensions=
+    set -- $dimensions
+    rows=${1-${LINES-24}}
+    case $rows in
+        ''|*[!0-9]*|0) rows=24 ;;
+    esac
+    printf '%s\n' "$rows"
+}
+
+screen_path() {
+    case $screen in
+        main) printf 'Main Menu' ;;
+        compression) printf 'Main Menu > Compression' ;;
+        level) printf 'Main Menu > Compression > Compression Level' ;;
+        general) printf 'Main Menu > General' ;;
+        compiler) printf 'Main Menu > General > Build System' ;;
+        architecture) printf 'Main Menu > General > Build Architecture' ;;
+        arm_model) printf 'Main Menu > General > ARM Model' ;;
+        strip) printf 'Main Menu > General > Symbol Handling' ;;
+    esac
+}
+
+menu_has_submenu() {
+    case $screen:$1 in
+        main:0|main:1|compression:1|general:0|general:1)
+            return 0
+            ;;
+        general:2)
+            [ "$architecture" = arm ]
+            ;;
+        general:3)
+            [ "$architecture" != arm ]
+            ;;
+        general:4)
+            [ "$architecture" = arm ]
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+draw_tui_header() {
+    columns=$(terminal_columns)
+    path=$(screen_path)
+    title='PanthX Build Configuration'
+    path_width=$((columns - ${#title} - 1))
+    [ "$path_width" -ge 0 ] || path_width=0
+    printf '\033[H\033[2J\033[1;1H\033[2K%.*s' "$path_width" "$path"
+    if [ "$columns" -ge "${#title}" ]; then
+        title_column=$((columns - ${#title} + 1))
+        printf '\033[1;%sH%s' "$title_column" "$title"
     fi
-    i=0
+}
+
+draw_tui() {
+    draw_tui_header
+    columns=$(terminal_columns)
+    rows=$(terminal_rows)
+    menu_start=3
+    message=
+    second_message=
+    case $screen in
+        compression)
+            message='Levels 1-9 apply unless Ultra-Brute is enabled; it can be very slow.'
+            ;;
+        compiler)
+            message="Current compiler: $compiler"
+            if [ -n "$compiler_notice" ]; then
+                second_message=$compiler_notice
+                menu_start=4
+            fi
+            ;;
+    esac
+    if [ -n "$message" ]; then
+        message_width=$((columns - 2))
+        [ "$message_width" -ge 1 ] || message_width=1
+        printf '\033[2;1H\033[2K  %.*s' "$message_width" "$message"
+    fi
+    if [ -n "$second_message" ]; then
+        printf '\033[3;1H\033[2K  %s' "$second_message"
+    fi
     size=$(menu_size)
-    while [ "$i" -lt "$size" ]; do
+    available=$((rows - menu_start))
+    if [ "$available" -lt 1 ]; then
+        menu_start=$((rows - 1))
+        available=1
+    fi
+    offset=0
+    if [ "$size" -gt "$available" ]; then
+        offset=$((focus - available / 2))
+        [ "$offset" -ge 0 ] || offset=0
+        max_offset=$((size - available))
+        [ "$offset" -le "$max_offset" ] || offset=$max_offset
+    fi
+    stop=$((offset + available))
+    [ "$stop" -le "$size" ] || stop=$size
+    label_width=$((columns - 6))
+    [ "$label_width" -ge 1 ] || label_width=1
+    i=$offset
+    row=$menu_start
+    while [ "$i" -lt "$stop" ]; do
         label=$(menu_label "$i")
         if [ "$i" -eq "$focus" ]; then
-            printf '  > \033[7m %s \033[0m\n' "$label"
+            printf '\033[%s;1H\033[2K  > \033[7m %-*.*s \033[0m' \
+                "$row" "$label_width" "$label_width" "$label"
         else
-            printf '     %s\n' "$label"
+            printf '\033[%s;1H\033[2K     %-*.*s' \
+                "$row" "$label_width" "$label_width" "$label"
+        fi
+        if menu_has_submenu "$i"; then
+            printf '\033[%s;%sH>' "$row" "$columns"
         fi
         i=$((i + 1))
+        row=$((row + 1))
     done
-    printf '\n  Up/Down: move   Space/Enter: select   q: back/cancel\n'
+    footer='  Up/Down: move   Space/Enter: select   q: back/cancel'
+    footer_width=$((columns - 1))
+    [ "$footer_width" -ge 1 ] || footer_width=1
+    printf '\033[%s;1H\033[2K%-*.*s' "$rows" "$footer_width" "$footer_width" "$footer"
 }
 
 tui_compiler_path() {
     selected=n
     stty "$saved"
-    printf '\033[H\033[2JPanthX Build Configuration\n\n'
-    printf 'Compiler path (absolute or relative to repository root): '
+    draw_tui_header
+    printf '\033[3;1H\033[2K  Compiler path (absolute or relative to repository root): '
     IFS= read -r answer || answer=
     if [ -n "$answer" ]; then
         if compiler_path_is_executable "$answer"; then
