@@ -626,7 +626,11 @@ draw_tui() {
             [ "$label_length" -le "$label_width" ] ||
                 label_length=$label_width
             arrow_column=$((label_length + 8))
-            printf '\033[%s;%sH>' "$row" "$arrow_column"
+            if [ "$i" -eq "$focus" ]; then
+                printf '\033[%s;%sH\033[7m>\033[0m' "$row" "$arrow_column"
+            else
+                printf '\033[%s;%sH>' "$row" "$arrow_column"
+            fi
         fi
         i=$((i + 1))
         row=$((row + 1))
