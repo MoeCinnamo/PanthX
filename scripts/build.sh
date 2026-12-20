@@ -425,8 +425,9 @@ if [ "$coverage" = y ]; then
         gcov_one() {
             object_file=$1
             source_file=$2
-            if [ -f "$work/$object_file.o" ]; then
-                "$gcov_program" -o "$work/$object_file.o" "$repo_root/$source_file"
+            object_path="$repo_root/$work/$object_file.o"
+            if [ -f "$object_path" ]; then
+                "$gcov_program" -o "$object_path" "$repo_root/$source_file"
             fi
         }
         gcov_one api internal/api/api.c
@@ -456,6 +457,8 @@ if [ "$coverage" = y ]; then
         gcov_one llhttp_http pkg/llhttp/src/native/http.c
         gcov_one llhttp pkg/llhttp/build/c/llhttp.c
         gcov_one yyjson pkg/yyjson/src/yyjson.c
+        set -- ./*.gcov
+        [ -f "$1" ] || fail 'Coverage report generation produced no files.'
     )
     printf '[INFO] Coverage report: %s\n' "$report"
 fi

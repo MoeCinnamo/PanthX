@@ -44,14 +44,6 @@ jobs:
       - name: Generate coverage with GCC
         run: CC=gcc sh scripts/build.sh -j 2 --coverage
 
-      - name: Upload code coverage report
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: panthx-coverage
-          path: build_test/coverage/
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Build and run tests with musl
         run: CC=musl-gcc sh scripts/build.sh -j 2
 
@@ -61,5 +53,13 @@ jobs:
         with:
           name: panthx-linux-x86_64-musl
           path: build/panthx.elf
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload code coverage report
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: panthx-coverage
+          path: build_test/coverage/
           if-no-files-found: error
           retention-days: 7
